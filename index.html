@@ -799,6 +799,7 @@
             <select id="f-owner">
               <option value="timmy">火鍋</option>
               <option value="asan">阿殤</option>
+              <option value="qian">阿千</option>
             </select>
           </div>
           <div class="field">
@@ -840,6 +841,7 @@
       <button class="chip" data-owner="all" aria-pressed="true">全部</button>
       <button class="chip" data-owner="timmy" aria-pressed="false">火鍋</button>
       <button class="chip" data-owner="asan" aria-pressed="false">阿殤</button>
+      <button class="chip" data-owner="qian" aria-pressed="false">阿千</button>
     </div>
     <div class="chip-row" id="cat-filter">
       <button class="chip" data-cat="all" aria-pressed="true">全部分類</button>
@@ -970,7 +972,7 @@
   /* ---------- reference data ---------- */
   var DAY_META = [
     {date:"12/24（四）", label:"桃園 → 曼谷"},
-    {date:"12/25（五）", label:"大皇宮 → 松瓦路 → 公主號遊船"},
+    {date:"12/25（五）", label:"大皇宮＋鄭王廟 → 松瓦路 → 公主號遊船"},
     {date:"12/26（六）", label:"水上市場＋鐵道市場一日遊"},
     {date:"12/27（日）", label:"洽圖洽 → Siam Square → 朱拉隆功夜市"},
     {date:"12/28（一）", label:"曼谷 → 桃園"}
@@ -2053,11 +2055,12 @@
   }
 
   /* ---------- shopping render ---------- */
-  var OWNER_NAME = {timmy:"火鍋", asan:"阿殤"};
+  var OWNER_NAME = {timmy:"火鍋", asan:"阿殤", qian:"阿千"};
+  var SHOP_OWNERS = ["timmy","asan","qian"];
   function renderShopping(){
     var wrap = document.getElementById("shop-groups");
     wrap.innerHTML = "";
-    var owners = ownerFilter==="all" ? ["timmy","asan"] : [ownerFilter];
+    var owners = ownerFilter==="all" ? SHOP_OWNERS : [ownerFilter];
     owners.forEach(function(ow){
       var items = state.shopping.filter(function(s){
         return s.owner===ow && (catFilter==="all" || s.category===catFilter);
@@ -2067,7 +2070,7 @@
       var headHtml = '<div class="shop-owner-head"><span class="name">'+OWNER_NAME[ow]+'</span><span class="count">'+items.length+' 項</span></div>';
       var bodyHtml;
       if (items.length===0){
-        bodyHtml = '<div class="card empty-note">'+(ow==="asan" ? "阿殤還沒加入清單，用下方表單新增第一項吧～" : "這個分類目前沒有項目。")+'</div>';
+        bodyHtml = '<div class="card empty-note">'+(ow!=="timmy" ? OWNER_NAME[ow]+"還沒加入清單，用上方表單新增第一項吧～" : "這個分類目前沒有項目。")+'</div>';
       } else {
         bodyHtml = '<div class="shop-item-list">' + items.map(function(it){
           if (it.id === editingShopId){
@@ -2182,7 +2185,7 @@
   }
   var SHOP_CATS = ["零食","藥妝保健","服飾","伴手禮","生活用品","其他"];
   function shopEditFormHtml(it){
-    var ownerOpts = ["timmy","asan"].map(function(ow){
+    var ownerOpts = SHOP_OWNERS.map(function(ow){
       return '<option value="'+ow+'"'+(ow===it.owner?' selected':'')+'>'+OWNER_NAME[ow]+'</option>';
     }).join("");
     var catOpts = SHOP_CATS.map(function(c){
