@@ -617,7 +617,7 @@
     background:var(--jr-tape); border:1px solid rgba(160,140,100,.35); transform:rotate(-2deg);
   }
   .itin-card .media-photo-wrap::after, .shop-item .media-photo-wrap::after{
-    content:"No." counter(photo, decimal-leading-zero) " — 曼谷"; position:absolute; left:0; right:0; bottom:11px; text-align:center;
+    content:"No." counter(photo, decimal-leading-zero) " — " var(--trip-dest, "曼谷"); position:absolute; left:0; right:0; bottom:11px; text-align:center;
     font-family:var(--font-display); font-size:11.5px; letter-spacing:.18em; color:var(--ink-soft); line-height:1;
   }
   .itin-card .media-photo-wrap img{max-height:210px;}
@@ -642,13 +642,218 @@
   :root[data-theme="dark"]{--jr-dash:rgba(216,178,92,.28); --jr-grain:none; --jr-tape:rgba(255,255,255,.18);}
   :root[data-theme="dark"] .day-tab{outline-color:rgba(216,178,92,.4);}
   :root[data-theme="dark"] .itin-action-zone{border-top-color:var(--line);}
+
+  /* ===== v2: trips drawer, sheets, lightbox, gifts, maps ===== */
+  body.sheet-open{overflow:hidden;}
+  .btn.danger{background:#fff; color:var(--coral); border:1.5px solid var(--coral);}
+  .empty-note-inline{font-size:13px; color:var(--ink-faint); padding:6px 2px 10px;}
+  .flight-edit-row{display:flex; justify-content:flex-end; padding:2px 0 10px;}
+  .flight-edit-row .btn{font-size:12px; padding:7px 12px;}
+  .sheet-hint{font-size:12px; color:var(--ink-faint); line-height:1.6; margin:8px 0 0;}
+
+  /* header menu button + tabs (6 tabs must fit a phone) */
+  .trip-menu-btn{
+    appearance:none; border:none; background:rgba(255,255,255,.10); color:var(--header-ink); cursor:pointer;
+    width:38px; height:38px; border-radius:8px; display:grid; place-items:center; flex:none; margin-right:-2px;
+  }
+  .trip-menu-btn:hover{background:rgba(255,255,255,.2);}
+  .trip-menu-btn:focus-visible{outline:2px solid var(--header-line); outline-offset:2px;}
+  @media (max-width:520px){
+    .tab-btn{padding-inline:9px; font-size:13.5px;}
+  }
+
+  /* drawer (旅程手札) */
+  .drawer-backdrop{position:fixed; inset:0; background:rgba(20,25,20,.55); z-index:70;}
+  .drawer-backdrop[hidden]{display:none;}
+  .trip-drawer{
+    position:fixed; top:0; left:0; bottom:0; width:min(320px,86vw); z-index:80;
+    background-color:var(--paper); background-image:var(--jr-grain, none);
+    transform:translateX(-102%); visibility:hidden; transition:transform .25s ease, visibility 0s linear .25s;
+    display:flex; flex-direction:column; box-shadow:6px 0 24px rgba(20,25,20,.35);
+  }
+  .trip-drawer.open{transform:none; visibility:visible; transition:transform .25s ease;}
+  .drawer-head{
+    background:#1F4030; color:#FBF5E6; padding:calc(16px + env(safe-area-inset-top,0px)) 16px 14px;
+    display:flex; align-items:center; justify-content:space-between; box-shadow:0 3px 0 #D8B25C;
+    font-family:var(--font-display); letter-spacing:.2em; font-size:16px;
+  }
+  .drawer-head button{appearance:none; border:none; background:none; color:#FBF5E6; font-size:24px; line-height:1; cursor:pointer; padding:2px 6px;}
+  .drawer-body{flex:1; overflow:auto; padding:18px 14px 24px;}
+  .drawer-sec-title{
+    display:inline-block; background:#8B2E28; color:#FFFBF0; font-family:var(--font-display); letter-spacing:.2em; font-size:12px;
+    padding:4px 12px; margin:0 0 12px; transform:rotate(-1.2deg); border-radius:2px; box-shadow:0 2px 0 rgba(60,20,10,.3);
+  }
+  .drawer-empty{font-size:12.5px; color:var(--ink-faint); padding:4px 2px 12px;}
+  .trip-row{
+    appearance:none; display:block; width:100%; text-align:left; cursor:pointer; font-family:inherit; color:var(--ink);
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:3px; padding:11px 12px 11px 16px; margin-bottom:10px;
+    position:relative; box-shadow:var(--shadow);
+  }
+  .trip-row::before{content:""; position:absolute; left:0; top:8px; bottom:8px; width:4px; background:var(--line); border-radius:0 3px 3px 0;}
+  .trip-row.active::before{background:#8B2E28;}
+  .trip-row-title{display:block; font-family:var(--font-display); font-weight:700; font-size:15px;}
+  .trip-row-dates{display:block; font-family:var(--font-mono); font-size:11.5px; color:var(--ink-faint); margin-top:3px;}
+  .trip-row-now{position:absolute; top:10px; right:10px; font-size:10.5px; font-weight:700; color:#8B2E28; letter-spacing:.08em;}
+  .drawer-past{margin:6px 0 16px;}
+  .drawer-past summary{cursor:pointer; font-weight:700; font-size:13px; color:var(--ink-soft); padding:8px 2px; list-style:none; font-family:var(--font-display); letter-spacing:.1em;}
+  .drawer-past summary::-webkit-details-marker{display:none;}
+  .drawer-past summary::before{content:"▸ "; display:inline-block; transition:transform .15s;}
+  .drawer-past[open] summary::before{content:"▾ ";}
+  .drawer-actions{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+
+  /* sheets */
+  .sheet-overlay{position:fixed; inset:0; z-index:90; background:rgba(20,25,20,.55); display:flex; align-items:flex-end; justify-content:center;}
+  .sheet-overlay[hidden]{display:none;}
+  .sheet{
+    background:var(--paper-raised); width:min(520px,100%); max-height:92vh; display:flex; flex-direction:column;
+    border-radius:12px 12px 0 0; border:1px solid var(--line); box-shadow:0 -10px 30px rgba(20,25,20,.3);
+  }
+  .sheet.wide{width:min(640px,100%);}
+  @media (min-width:640px){ .sheet-overlay{align-items:center;} .sheet{border-radius:12px; max-height:88vh;} }
+  .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 10px; border-bottom:1px dashed var(--jr-dash);}
+  .sheet-head h3{font-size:16px; letter-spacing:.06em;}
+  .sheet-close{appearance:none; border:none; background:none; color:var(--ink-faint); font-size:24px; line-height:1; cursor:pointer; padding:2px 8px;}
+  .sheet-body{overflow:auto; padding:14px 16px 26px; display:flex; flex-direction:column; gap:12px;}
+  .copy-opts{display:flex; flex-direction:column; gap:8px; background:var(--paper-sunken); border-radius:8px; padding:10px 12px;}
+  .copy-opt{display:flex; align-items:center; gap:9px; font-size:13.5px; color:var(--ink-soft);}
+  .copy-opt input{width:18px; height:18px; accent-color:var(--teal);}
+  .leg-edit{border:1px dashed var(--jr-dash); border-radius:6px; padding:10px 12px; display:flex; flex-direction:column; gap:10px; margin-bottom:10px;}
+  .leg-edit-head{display:flex; justify-content:space-between; align-items:center; font-size:13px;}
+  .leg-remove{appearance:none; border:none; background:none; color:var(--coral); font-size:12px; cursor:pointer;}
+
+  /* lightbox */
+  .lightbox{position:fixed; inset:0; z-index:120; background:rgba(10,12,10,.93);}
+  .lightbox[hidden]{display:none;}
+  .lb-close{position:fixed; top:calc(10px + env(safe-area-inset-top,0px)); right:12px; z-index:2; appearance:none; border:none; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.18); color:#fff; font-size:24px; line-height:1; cursor:pointer;}
+  .lb-scroll{position:absolute; inset:0; overflow:auto; display:flex; align-items:center; justify-content:center; padding:56px 12px 24px; touch-action:pan-x pan-y pinch-zoom;}
+  .lb-scroll img{max-width:100%; max-height:100%; cursor:zoom-in; background:#fff; display:block;}
+  .lightbox.zoomed .lb-scroll{align-items:flex-start; justify-content:flex-start;}
+  .lightbox.zoomed .lb-scroll img{max-width:none; max-height:none; width:220%; cursor:zoom-out;}
+  .media-photo-wrap img, .shop-thumb img, .map-img-wrap img, .gift-thumb img{cursor:zoom-in;}
+
+  /* itinerary day controls */
+  .day-tab.add-day{outline:2px dashed #B49C70; outline-offset:-5px; background:transparent; color:var(--ink-soft); transform:none !important; box-shadow:none;}
+  .day-label-edit{appearance:none; border:none; background:none; color:var(--ink-faint); cursor:pointer; font-size:13px; padding:0 4px;}
+  .day-label-edit:hover{color:var(--teal);}
+
+  /* shopping: thumbnails, chips, allocation */
+  .shop-thumb-wrap{position:relative; flex:none; width:78px; margin-top:2px;}
+  .shop-thumb{background:#fff; padding:4px 4px 12px; box-shadow:0 1px 2px rgba(40,25,5,.3), 0 6px 10px -4px rgba(40,25,5,.4); transform:rotate(-2deg);}
+  .shop-thumb img{display:block; width:100%; height:64px; object-fit:cover;}
+  .shop-thumb-wrap .photo-remove{top:-7px; right:-7px; width:20px; height:20px; font-size:13px;}
+  .shop-money{margin-top:8px;}
+  .shop-money summary{cursor:pointer; font-size:12px; font-weight:600; color:var(--ink-faint);}
+  .shop-chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;}
+  .chip-mini{font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:2px; background:var(--teal-wash); color:var(--teal);}
+  .chip-mini.money{background:var(--gold-wash); color:var(--gold);}
+  .chip-mini.place{background:var(--paper-sunken); color:var(--ink-soft);}
+  .shop-alloc{font-size:12.5px; color:var(--ink-soft); margin-top:7px; padding:6px 9px; background:var(--paper-sunken); border-radius:3px; line-height:1.55;}
+  .shop-alloc span{display:block; font-size:10.5px; font-weight:700; color:var(--ink-faint); letter-spacing:.1em; margin-bottom:1px;}
+  .gift-open-btn{
+    appearance:none; width:100%; cursor:pointer; font-family:var(--font-display); font-weight:700; font-size:14.5px; letter-spacing:.08em;
+    color:#FFFBF0; background:#8B2E28; border:none; border-radius:3px; padding:12px 14px; margin:2px 0 18px;
+    box-shadow:0 2px 0 rgba(60,20,10,.35); outline:2px dashed rgba(255,251,240,.55); outline-offset:-6px;
+  }
+  .gift-open-btn span{font-family:var(--font-mono); font-size:12px; font-weight:500; letter-spacing:0; opacity:.9;}
+
+  /* gift sheet */
+  .gift-progress{font-size:13px; color:var(--ink-soft); display:flex; align-items:center; gap:8px;}
+  .gift-progress-bar{flex:1; height:6px; border-radius:100px; background:var(--paper-sunken); overflow:hidden; display:inline-block;}
+  .gift-progress-bar span{display:block; height:100%; background:var(--teal);}
+  .gift-add summary{cursor:pointer; font-weight:700; font-size:13.5px; color:var(--teal);}
+  .gift-add-body{display:flex; flex-direction:column; gap:10px; margin-top:10px;}
+  .unit{background:var(--paper-sunken); border:1px dashed var(--jr-dash); border-radius:4px; padding:10px;}
+  .unithead{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px 8px;}
+  .unithead h4{margin:0; font-size:14px; font-family:var(--font-display);}
+  .unitcount{font-family:var(--font-mono); font-size:11.5px; color:var(--ink-faint);}
+  .person{background:var(--paper-raised); border:1px solid var(--line); border-radius:3px; padding:8px 10px; margin-top:8px;}
+  .person.complete{border-color:var(--teal);}
+  .personhead{display:flex; align-items:center; justify-content:space-between; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:14px;}
+  .pill{background:var(--teal-wash); color:var(--teal); padding:1px 9px; border-radius:100px; font-size:11.5px; font-family:var(--font-mono);}
+  .gift-row{display:flex; align-items:center; gap:9px; padding:8px 0; border-bottom:1px dashed var(--line);}
+  .gift-row:last-child{border-bottom:none;}
+  .gift-row.done .gift-name{color:var(--ink-faint); text-decoration:line-through;}
+  .gift-thumb{flex:none; width:44px; height:44px; background:#fff; padding:2px; box-shadow:0 1px 2px rgba(40,25,5,.3);}
+  .gift-thumb img{width:100%; height:100%; object-fit:cover; display:block;}
+  .gift-info{flex:1; min-width:0;}
+  .gift-name{font-size:13.5px; font-weight:600; line-height:1.4;}
+  .gift-qty{font-size:12px; color:var(--ink-soft); font-family:var(--font-mono); margin-top:1px;}
+  .gift-bought{font-size:10.5px; font-weight:700; color:var(--teal); background:var(--teal-wash); padding:1px 6px; border-radius:2px; font-family:var(--font-body);}
+  .gift-del{appearance:none; border:none; background:none; color:var(--ink-faint); font-size:18px; cursor:pointer; padding:2px 6px;}
+  .gift-del:hover{color:var(--coral);}
+  .gift-check{flex:none;}
+
+  /* packing: category nav */
+  .pack-nav{margin:4px 0 14px;}
+  .pack-cat-chip{display:inline-flex; align-items:center; gap:6px;}
+  .pack-cat-chip .chip-count{font-family:var(--font-mono); font-size:10.5px; opacity:.75;}
+  .pack-cat-chip.complete:not([aria-pressed="true"]){border-color:var(--teal); color:var(--teal);}
+  .pack-next{margin-top:14px;}
+
+  /* maps */
+  .maps-hint{font-size:13px; color:var(--ink-soft); line-height:1.7; margin:0 0 12px;}
+  .map-card{padding:12px 12px 10px; margin-bottom:18px;}
+  .map-card-head{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .map-title{flex:1; min-width:0; font-family:var(--font-display); font-weight:700; font-size:15px; border:none; border-bottom:1.5px dashed var(--jr-dash); background:transparent; color:var(--ink); padding:4px 2px;}
+  .map-title:focus{outline:none; border-bottom-color:var(--teal);}
+  .map-del{appearance:none; border:none; background:none; color:var(--ink-faint); font-size:20px; cursor:pointer; padding:0 6px;}
+  .map-del:hover{color:var(--coral);}
+  .map-img-wrap{position:relative; line-height:0; background:#fff; padding:6px; box-shadow:0 2px 3px rgba(40,25,5,.25), 0 10px 16px -8px rgba(40,25,5,.4);}
+  .map-img-wrap img{width:100%; height:auto; display:block;}
+  .map-tip{font-size:11.5px; color:var(--ink-faint); margin-top:8px;}
+
+  /* packing v3: tape labels, status, notepad */
+  :root{--tape-mint:#BDD6CA; --tape-mint-ink:#2D5A49; --skip-line:#3F6B3A; --local-hl:#F2C6C0; --local-ink:#7A2F2A;}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--tape-mint:#35584B; --tape-mint-ink:#DDF0E6; --skip-line:#8FCB8E; --local-hl:#6B3430; --local-ink:#FFD9D3;} }
+  :root[data-theme="dark"]{--tape-mint:#35584B; --tape-mint-ink:#DDF0E6; --skip-line:#8FCB8E; --local-hl:#6B3430; --local-ink:#FFD9D3;}
+  .tape-label{
+    display:inline-block; position:relative; background:var(--tape-mint); color:var(--tape-mint-ink);
+    font-family:var(--font-display); font-size:14px; font-weight:700; letter-spacing:.22em; padding:5px 22px 5px 26px; margin:0 auto;
+    clip-path:polygon(0 0,100% 0,calc(100% - 7px) 50%,100% 100%,0 100%,7px 50%);
+  }
+  .pack-cat{position:relative; padding-top:24px !important; text-align:left;}
+  .pack-cat > h3.tape-label, .pack-notepad > h3.tape-label{position:absolute; top:-13px; left:50%; transform:translateX(-50%); margin:0; white-space:nowrap;}
+  .pack-cat .cat-progress{text-align:center; margin:2px 0 8px;}
+  .pack-legend .lg-skip i{display:inline-block; width:18px; height:0; border-top:2px solid var(--skip-line);}
+  .pack-legend .lg-local i{display:inline-block; width:18px; height:10px; background:var(--local-hl); border-radius:2px;}
+  .pack-row.st-skip .pack-title{position:relative; color:var(--ink-faint); text-decoration:line-through; text-decoration-color:var(--skip-line); text-decoration-thickness:2px;}
+  .pack-row.st-skip .pack-checks{opacity:.35; pointer-events:none;}
+  .pack-row.st-local .pack-title{display:inline; background:var(--local-hl); color:var(--local-ink); padding:1px 7px; border-radius:2px; box-decoration-break:clone; -webkit-box-decoration-break:clone;}
+  .pack-row.st-local .pack-checks{opacity:.35; pointer-events:none;}
+  .pack-st-btn{appearance:none; border:1px solid var(--line); background:var(--paper-sunken); color:var(--ink-faint); cursor:pointer; font-size:12px; line-height:1; padding:4px 7px; border-radius:100px; margin-right:2px; font-family:inherit;}
+  .pack-st-btn.on{border-color:transparent; font-weight:700;}
+  .pack-row.st-skip .pack-st-btn.on{background:var(--tape-mint); color:var(--skip-line);}
+  .pack-row.st-local .pack-st-btn.on{background:var(--local-hl); color:var(--local-ink);}
+  .pack-st-pick{display:flex; gap:5px; margin-top:8px; flex-wrap:wrap;}
+  .pack-st-opt{appearance:none; cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; padding:5px 9px; border-radius:100px; border:1.5px solid var(--line); background:var(--paper-raised); color:var(--ink-soft);}
+  .pack-st-opt.sel{border-color:var(--teal); color:var(--teal);}
+  .pack-st-opt.st-local.sel{background:var(--local-hl); border-color:transparent; color:var(--local-ink);}
+  .pack-st-opt.st-skip.sel{background:var(--tape-mint); border-color:transparent; color:var(--tape-mint-ink);}
+  .pack-notepad{position:relative; margin-top:30px; padding:26px 16px 12px !important; background-color:var(--paper-raised);}
+  .pack-notepad textarea{
+    display:block; width:100%; border:none; outline:none; resize:vertical; background:transparent; color:var(--ink); font-family:inherit; font-size:14px;
+    line-height:32px; min-height:192px; padding:0 2px;
+    background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 31px, var(--tape-mint) 31px, var(--tape-mint) 32px);
+    background-attachment:local;
+  }
+  .pack-notepad textarea::placeholder{color:var(--ink-faint); font-size:13px;}
+  .pack-note-state{min-height:16px; text-align:right; font-size:11px; color:var(--ink-faint);}
 </style>
 </head>
 <body>
 
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="trip-drawer" id="trip-drawer" aria-label="旅程列表">
+  <div class="drawer-head"><strong>旅程手札</strong><button type="button" id="drawer-close" aria-label="關閉">×</button></div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
 <header class="top">
   <div class="wrap">
     <div class="brand">
+      <button type="button" class="trip-menu-btn" id="trip-menu-btn" aria-label="旅程列表" aria-expanded="false" aria-controls="trip-drawer">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
       <svg class="tree-mark" width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
         <path d="M15 2L20 11H16.5L21 18H16L20 25H10L14 18H9L13.5 11H10L15 2Z" fill="#8FCB8E"/>
         <rect x="13.2" y="25" width="3.6" height="3" rx="0.8" fill="#D8B25C"/>
@@ -665,6 +870,7 @@
       <button class="tab-btn" role="tab" data-tab="shop" aria-selected="false">購物清單</button>
       <button class="tab-btn" role="tab" data-tab="split" aria-selected="false">分帳</button>
       <button class="tab-btn" role="tab" data-tab="pack" aria-selected="false">行李清單</button>
+      <button class="tab-btn" role="tab" data-tab="maps" aria-selected="false">捷運圖</button>
     </nav>
   </div>
 </header>
@@ -681,49 +887,8 @@
     <section class="block">
       <h2>航班資訊</h2>
       <div class="card flight-card">
-        <div class="flight-leg">
-          <span class="leg-tag out">去程</span>
-          <div class="leg-route">台北 → 曼谷</div>
-          <div class="leg-grid">
-            <div class="leg-point">
-              <div class="date">12/24（四）</div>
-              <div class="time">13:55</div>
-              <div class="place">TPE 桃園國際機場 T1</div>
-            </div>
-            <div class="leg-mid">
-              <div class="dur">3h55m</div>
-              <div class="line"></div>
-              <div class="leg-flightno">TG633 泰航</div>
-            </div>
-            <div class="leg-point" style="text-align:right">
-              <div class="date">12/24（四）</div>
-              <div class="time">16:50</div>
-              <div class="place">BKK 蘇凡納布機場</div>
-            </div>
-          </div>
-        </div>
-        <div class="flight-leg">
-          <span class="leg-tag ret">回程</span>
-          <div class="leg-route">曼谷 → 台北</div>
-          <div class="leg-note"><span class="leg-note-icon">⚠️</span><span>航空公司已將所有乘客調整至此航班</span></div>
-          <div class="leg-grid">
-            <div class="leg-point">
-              <div class="date">12/28（一）</div>
-              <div class="time">12:40</div>
-              <div class="place">BKK 蘇凡納布機場</div>
-            </div>
-            <div class="leg-mid">
-              <div class="dur">3h40m</div>
-              <div class="line"></div>
-              <div class="leg-flightno">TG634 泰航</div>
-            </div>
-            <div class="leg-point" style="text-align:right">
-              <div class="date">12/28（一）</div>
-              <div class="time">17:20</div>
-              <div class="place">TPE 桃園國際機場 T1</div>
-            </div>
-          </div>
-        </div>
+        <div id="flight-legs"></div>
+        <div class="flight-edit-row"><button type="button" class="btn ghost" id="flight-edit-btn">✎ 編輯航班</button></div>
       </div>
     </section>
 
@@ -830,12 +995,14 @@
       <div class="left">
         <span class="num" id="day-num"></span>
         <span class="label" id="day-label"></span>
+        <button type="button" class="day-label-edit" id="day-label-edit" aria-label="編輯這一天的標題">✎</button>
       </div>
       <span class="daytotal" id="day-total"></span>
     </div>
     <div class="day-subrow">
       <span class="day-visited" id="day-visited"></span>
       <button type="button" class="jump-today-btn" id="jump-today" hidden>📍 回到今天</button>
+      <button type="button" class="jump-today-btn" id="remove-day-btn" hidden>🗑 移除這一天</button>
     </div>
     <div class="reorder-hint">⠿ 拖曳左側把手可調整當天順序（或選取後按 ↑↓ 鍵）</div>
     <details class="color-legend">
@@ -872,6 +1039,7 @@
               <option value="timmy">火鍋</option>
               <option value="asan">阿殤</option>
               <option value="qian">阿千</option>
+              <option value="gift">🎁 伴手禮</option>
             </select>
           </div>
           <div class="field">
@@ -901,6 +1069,10 @@
           </div>
         </div>
         <div class="field">
+          <label for="f-alloc">分配給（選填，伴手禮用）</label>
+          <input id="f-alloc" type="text" placeholder="例如：爸(6)、主管(2)" maxlength="80">
+        </div>
+        <div class="field">
           <label for="f-budget">預算（THB，選填）</label>
           <input id="f-budget" type="number" inputmode="decimal" min="0" step="1" placeholder="不限">
         </div>
@@ -914,6 +1086,7 @@
       <button class="chip" data-owner="timmy" aria-pressed="false">火鍋</button>
       <button class="chip" data-owner="asan" aria-pressed="false">阿殤</button>
       <button class="chip" data-owner="qian" aria-pressed="false">阿千</button>
+      <button class="chip" data-owner="gift" aria-pressed="false">🎁 伴手禮</button>
     </div>
     <div class="chip-row" id="cat-filter">
       <button class="chip" data-cat="all" aria-pressed="true">全部分類</button>
@@ -925,6 +1098,7 @@
       <button class="chip" data-cat="其他" aria-pressed="false">其他</button>
     </div>
 
+    <button type="button" class="gift-open-btn" id="gift-open-btn">📦 分裝清單 <span id="gift-open-count"></span></button>
     <div id="shop-groups"></div>
   </section>
 
@@ -985,12 +1159,41 @@
     <div class="pack-legend">
       <span><span class="dot" style="background:var(--teal)"></span>火鍋</span>
       <span><span class="dot" style="background:var(--violet)"></span>阿殤</span>
+      <span class="lg-skip"><i></i>用不到</span>
+      <span class="lg-local"><i></i>當地買</span>
     </div>
+    <div class="chip-row pack-nav" id="pack-nav"></div>
     <div id="pack-cats"></div>
+    <div class="pack-notepad card" id="pack-notepad">
+      <h3 class="tape-label">備註</h3>
+      <textarea id="pack-note-text" rows="6" maxlength="1200" placeholder="零碎提醒寫這裡，例如：問同伴能不能共用沐浴乳、要幫家人代購的東西…"></textarea>
+      <div class="pack-note-state" id="pack-note-state"></div>
+    </div>
   </section>
 
+  <!-- METRO MAPS -->
+  <section class="panel" id="panel-maps" role="tabpanel" hidden>
+    <p class="maps-hint">貼上或上傳你自己的捷運圖（BTS、MRT、機場快線…），點圖片可以放大。地圖每趟旅程共用。</p>
+    <details class="add-form">
+      <summary>+ 新增地圖</summary>
+      <div class="add-form-body">
+        <div class="field">
+          <label for="mp-title">名稱</label>
+          <input id="mp-title" type="text" placeholder="例如：BTS／MRT 捷運圖" maxlength="40">
+        </div>
+        <button class="btn primary block" id="mp-submit">建立</button>
+      </div>
+    </details>
+    <div id="map-list"></div>
+  </section>
 
 </main>
+
+<div class="sheet-overlay" id="sheet-overlay" hidden><div class="sheet" id="sheet-box" role="dialog" aria-modal="true"></div></div>
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lb-close" aria-label="關閉">×</button>
+  <div class="lb-scroll"><img alt=""></div>
+</div>
 
 <div class="gmap-overlay" id="gmap-overlay" hidden>
   <div class="gmap-modal">
@@ -1042,19 +1245,20 @@
   }
 
   /* ---------- reference data ---------- */
-  var DAY_META = [
-    {date:"12/24（四）", label:"桃園 → 曼谷"},
-    {date:"12/25（五）", label:"大皇宮＋鄭王廟 → 松瓦路 → 公主號遊船"},
-    {date:"12/26（六）", label:"水上市場＋鐵道市場一日遊"},
-    {date:"12/27（日）", label:"洽圖洽 → Siam Square → 朱拉隆功夜市"},
-    {date:"12/28（一）", label:"曼谷 → 桃園"}
+  var LEGACY_DAY_LABELS = [
+    "桃園 → 曼谷",
+    "大皇宮＋鄭王廟 → 松瓦路 → 公主號遊船",
+    "水上市場＋鐵道市場一日遊",
+    "洽圖洽 → Siam Square → 朱拉隆功夜市",
+    "曼谷 → 桃園"
   ];
+  var DAY_META = [];   // rebuilt from the current trip by applyTrip()
+  var DAY_DATES = [];
 
   var CAT_NAME = {move:"移動", eat:"吃喝", sight:"景點", stay:"住宿", relax:"按摩"};
   var CAT_COLOR = {move:"teal", eat:"coral", sight:"gold", stay:"violet", relax:"pink"};
   var CAT_EXPENSE_LABEL = {move:"交通費", eat:"餐飲費", sight:"門票／花費", stay:"住宿費", relax:"按摩費"};
 
-  var DAY_DATES = ["2026-12-24","2026-12-25","2026-12-26","2026-12-27","2026-12-28"];
   function getTodayDayIndex(){
     var now = new Date();
     for (var i=0;i<DAY_DATES.length;i++){
@@ -1064,7 +1268,7 @@
     }
     return null;
   }
-  var TODAY_IDX = getTodayDayIndex();
+  var TODAY_IDX = null;
 
   var ITINERARY_SEED = (function(){
     var raw = [
@@ -1163,12 +1367,19 @@
 
   /* ---------- state ---------- */
   var state = {
+    packNote: "",
     prep: DEFAULT_PREP.slice(),
     shopping: DEFAULT_SHOPPING.slice(),
     packing: DEFAULT_PACKING.map(function(g){return {cat:g.cat, items:g.items.slice()};}),
     itinerary: ITINERARY_SEED.slice(),
-    splits: []
+    splits: [],
+    gifts: [],
+    maps: [],
+    flags: {}
   };
+  var flagsLoaded = false, souvenirImporting = false;
+  var SV_ITEMS = [{"id":"sv00","owner":"gift","name":"Goldgreen 低糖軟芒果乾","store":"1大袋（6包裝）","note":"一袋396元","allocation":"爸(6)","price":"NT$396","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/0.webp","order":0},{"id":"sv01","owner":"gift","name":"Doi Kham 皇家水果乾","store":"1袋（3包裝）","note":"草莓、芭樂最受歡迎，一包290元","allocation":"暫列自留","price":"","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/1.webp","order":1},{"id":"sv02","owner":"gift","name":"TROPADIPP 蘭姆酒芒果乾","store":"2袋（6盒）","note":"一袋375元","allocation":"自用＋家人共享","price":"NT$750","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/2.webp","order":2},{"id":"sv03","owner":"gift","name":"皇家蜂蜜條","store":"8條","note":"一條47元","allocation":"研發長(1)、主管(2)、秀萍姐(1)、家裡(4)","price":"NT$376","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/3.webp","order":3},{"id":"sv04","owner":"gift","name":"Bruno 脆皮布朗尼","store":"5＋3包","note":"海鹽巧克力、泰式奶茶、抹茶（65泰銖）；7-11有小包裝25元一包","allocation":"事務組小包×5、阿千泰奶×1、自留巧克力＋泰奶×2","price":"NT$320","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/4.webp","order":4},{"id":"sv05","owner":"gift","name":"椰奶芒果乾（Siam Royal）袋裝","store":"2包","note":"約65–79泰銖（約NT$58–70）","allocation":"阿千(1)、表姊(1)","price":"NT$140","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/5.webp","order":5},{"id":"sv06","owner":"gift","name":"Aim Oath 腰果","store":"6包","note":"考椰子 or 泰式焦糖","allocation":"研發長(1)、主管(2)、備著(2)、阿姨(1)","price":"NT$425","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/6.webp","order":6},{"id":"sv07","owner":"gift","name":"PARTY 地瓜脆片零食","store":"6包","note":"48g三入組合包：泰國網購或大賣場特價約55–62泰銖（平均每包約18–20泰銖）","allocation":"研發處×6","price":"NT$120","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/7.webp","order":7},{"id":"sv08","owner":"gift","name":"Mag Mag 梅子 還魂梅","store":"2包","note":"約25泰銖（小包）／59泰銖（大包）（約NT$53）","allocation":"阿姨(1)、媽咪(1)","price":"NT$120","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/8.webp","order":8},{"id":"sv09","owner":"gift","name":"KUNNA 椰奶凍乾","store":"6包","note":"6包639；斑蘭椰奶、芒果、泰式奶茶","allocation":"立峰哥泰式奶茶×1、自留(5)","price":"NT$639","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/9.webp","order":9},{"id":"sv10","owner":"gift","name":"西瓜涼糖＆葡萄涼糖","store":"超商24包／或2盒","note":"西瓜32泰銖、葡萄32泰銖","allocation":"鹹魚(4)、阿千(1)、工讀生(2)、我(各2)、立峰哥(1)、雅惠姊(1)；拆分平均分給","price":"NT$360","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/10.webp","order":10},{"id":"sv11","owner":"gift","name":"KUNNA 牛奶巧克力夾心椰子華夫餅","store":"1盒","note":"原2盒398元；如果找到平替款就更換","allocation":"IRB","price":"NT$199","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/11.webp","order":11},{"id":"sv12","owner":"gift","name":"Tamarind House 羅望子香蕉夾心餅","store":"2袋","note":"約55–63泰銖（90g包裝）","allocation":"拆開平均分給：文書組公區、我們家","price":"NT$120","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/12.webp","order":12},{"id":"sv14","owner":"gift","name":"Big C 自有品牌 Happy Price Pro 泰式奶茶","store":"1袋","note":"拆開平均分給","allocation":"文書組(4)、立峰哥(1)、工讀生(2)","price":"NT$75","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/14.webp","order":14},{"id":"sv15","owner":"gift","name":"Dewberry 斑蘭椰奶夾心蛋糕","store":"1組（12入）","note":"45–50泰銖／組，15g×12；現場確認","allocation":"研發處公區","price":"฿45–50","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/15.webp","order":15},{"id":"sv16","owner":"gift","name":"Glico Pretz 玉米口味","store":"2組（24入）","note":"49泰銖／12入組，11g×12；非辣，現場確認","allocation":"事務組、文書組各1組","price":"฿98","place":"Big C／超市／7-11","category":"零食","bought":false,"spent":null,"budget":null,"photoUrl":"souvenir/16.webp","order":16},{"id":"sv17","owner":"gift","name":"特色小物／專屬禮物","store":"5份","note":"可能是木雕吊飾或是小特色物","allocation":"阿千、于庭、阿姨、表姊、雅惠姊各1","price":"","place":"洽圖洽市集","category":"伴手禮","bought":false,"spent":null,"budget":null,"photoUrl":null,"order":17}];
+  var SV_GIFTS = [{"id":"g000000","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv02","qty":"2袋（6盒）","packed":false,"order":0},{"id":"g000001","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv03","qty":"4條","packed":false,"order":1},{"id":"g000002","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv04","qty":"2包｜巧克力＋泰奶","packed":false,"order":2},{"id":"g000003","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv06","qty":"2包｜備著","packed":false,"order":3},{"id":"g000004","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv09","qty":"5包","packed":false,"order":4},{"id":"g000005","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv10","qty":"各2包","packed":false,"order":5},{"id":"g000006","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv12","qty":"1袋","packed":false,"order":6},{"id":"g000007","unit":"01 自留及家人共享","person":"自己／家人共享","itemId":"sv01","qty":"1袋（3包）｜暫列","packed":false,"order":7},{"id":"g010000","unit":"02 家人","person":"爸","itemId":"sv00","qty":"1大袋（6包）","packed":false,"order":8},{"id":"g010101","unit":"02 家人","person":"媽咪","itemId":"sv08","qty":"1包","packed":false,"order":9},{"id":"g020000","unit":"03 研發長、主管及秀萍姐","person":"研發長","itemId":"sv03","qty":"1條","packed":false,"order":10},{"id":"g020001","unit":"03 研發長、主管及秀萍姐","person":"研發長","itemId":"sv06","qty":"1包","packed":false,"order":11},{"id":"g020102","unit":"03 研發長、主管及秀萍姐","person":"主管","itemId":"sv03","qty":"2條","packed":false,"order":12},{"id":"g020103","unit":"03 研發長、主管及秀萍姐","person":"主管","itemId":"sv06","qty":"2包","packed":false,"order":13},{"id":"g020204","unit":"03 研發長、主管及秀萍姐","person":"秀萍姐","itemId":"sv03","qty":"1條","packed":false,"order":14},{"id":"g030000","unit":"04 研發處","person":"同仁（6人）","itemId":"sv07","qty":"6包｜個人分送","packed":false,"order":15},{"id":"g030101","unit":"04 研發處","person":"公區分享","itemId":"sv15","qty":"1組（12入）｜公區","packed":false,"order":16},{"id":"g040000","unit":"05 事務組","person":"姐姐們（5人）","itemId":"sv04","qty":"5小包｜每人1包","packed":false,"order":17},{"id":"g040101","unit":"05 事務組","person":"公區分享","itemId":"sv16","qty":"1組（12入）｜公區","packed":false,"order":18},{"id":"g050000","unit":"06 文書組（媽媽的單位）","person":"同仁","itemId":"sv14","qty":"4份","packed":false,"order":19},{"id":"g050101","unit":"06 文書組（媽媽的單位）","person":"公區分享","itemId":"sv12","qty":"1袋｜公區","packed":false,"order":20},{"id":"g050102","unit":"06 文書組（媽媽的單位）","person":"公區分享","itemId":"sv16","qty":"1組（12入）｜公區","packed":false,"order":21},{"id":"g060000","unit":"07 IRB（含工讀生）","person":"IRB 辦公室","itemId":"sv11","qty":"1盒","packed":false,"order":22},{"id":"g060101","unit":"07 IRB（含工讀生）","person":"工讀生","itemId":"sv10","qty":"2份","packed":false,"order":23},{"id":"g060102","unit":"07 IRB（含工讀生）","person":"工讀生","itemId":"sv14","qty":"2份","packed":false,"order":24},{"id":"g070000","unit":"08 其他親友及指定送禮對象","person":"阿千","itemId":"sv04","qty":"1包（泰奶）","packed":false,"order":25},{"id":"g070001","unit":"08 其他親友及指定送禮對象","person":"阿千","itemId":"sv05","qty":"1包","packed":false,"order":26},{"id":"g070002","unit":"08 其他親友及指定送禮對象","person":"阿千","itemId":"sv10","qty":"1份","packed":false,"order":27},{"id":"g070003","unit":"08 其他親友及指定送禮對象","person":"阿千","itemId":"sv17","qty":"1份","packed":false,"order":28},{"id":"g070104","unit":"08 其他親友及指定送禮對象","person":"表姊","itemId":"sv05","qty":"1包","packed":false,"order":29},{"id":"g070105","unit":"08 其他親友及指定送禮對象","person":"表姊","itemId":"sv17","qty":"1份","packed":false,"order":30},{"id":"g070206","unit":"08 其他親友及指定送禮對象","person":"阿姨","itemId":"sv06","qty":"1包","packed":false,"order":31},{"id":"g070207","unit":"08 其他親友及指定送禮對象","person":"阿姨","itemId":"sv08","qty":"1包","packed":false,"order":32},{"id":"g070208","unit":"08 其他親友及指定送禮對象","person":"阿姨","itemId":"sv17","qty":"1份","packed":false,"order":33},{"id":"g070309","unit":"08 其他親友及指定送禮對象","person":"立峰哥","itemId":"sv09","qty":"1包（泰式奶茶）","packed":false,"order":34},{"id":"g070310","unit":"08 其他親友及指定送禮對象","person":"立峰哥","itemId":"sv10","qty":"1份","packed":false,"order":35},{"id":"g070311","unit":"08 其他親友及指定送禮對象","person":"立峰哥","itemId":"sv14","qty":"1份","packed":false,"order":36},{"id":"g070412","unit":"08 其他親友及指定送禮對象","person":"鹹魚","itemId":"sv10","qty":"4份","packed":false,"order":37},{"id":"g070513","unit":"08 其他親友及指定送禮對象","person":"雅惠姊","itemId":"sv10","qty":"1份","packed":false,"order":38},{"id":"g070514","unit":"08 其他親友及指定送禮對象","person":"雅惠姊","itemId":"sv17","qty":"1份","packed":false,"order":39},{"id":"g070615","unit":"08 其他親友及指定送禮對象","person":"于庭","itemId":"sv17","qty":"1份","packed":false,"order":40}];
   var db = null;
   var ownerFilter = getSavedOwnerFilter(), catFilter = "all";
   var currentDay = (typeof TODAY_IDX === "number") ? TODAY_IDX : 0;
@@ -1185,6 +1396,12 @@
   function fmtTHB(n){
     if (n===null || n===undefined || isNaN(n)) return "0";
     return Math.round(n).toLocaleString("en-US");
+  }
+  function col(name){
+    if (!db) return null;
+    if (name === "maps") return db.collection("maps");               // shared by every trip
+    if (activeTripId === LEGACY_TRIP_ID || activeTripId === null) return db.collection(name);
+    return db.collection("trips").doc(activeTripId).collection(name);
   }
   function withoutId(obj){
     var copy = Object.assign({}, obj);
@@ -1275,36 +1492,651 @@
   tabBtns.forEach(function(btn){
     btn.addEventListener("click", function(){
       tabBtns.forEach(function(b){ b.setAttribute("aria-selected", b===btn ? "true":"false"); });
-      ["home","itin","shop","split","pack"].forEach(function(key){
+      ["home","itin","shop","split","pack","maps"].forEach(function(key){
         document.getElementById("panel-"+key).hidden = (key !== btn.dataset.tab);
       });
     });
   });
 
-  /* ---------- countdown ---------- */
-  (function countdown(){
-    var el = document.getElementById("countdown");
-    var start = new Date("2026-12-24T00:00:00+07:00");
-    var end = new Date("2026-12-28T23:59:00+07:00");
-    var now = new Date();
-    var msDay = 86400000;
-    function fmtTripDate(d){
-      try{
-        return d.toLocaleDateString("en-CA", {timeZone:"Asia/Bangkok", year:"numeric", month:"2-digit", day:"2-digit"}).replace(/-/g, ".");
-      }catch(e){
-        return d.getFullYear() + "." + String(d.getMonth()+1).padStart(2,"0") + "." + String(d.getDate()).padStart(2,"0");
-      }
+  /* ---------- trips (multi-trip support) ---------- */
+  var LEGACY_TRIP_ID = "bkk2026";
+  var LEGACY_LEGS = [
+    {tag:"去程", route:"台北 → 曼谷", date:"12/24（四）", dep:"13:55", depPort:"TPE 桃園國際機場 T1", dur:"3h55m", flight:"TG633 泰航", arrDate:"12/24（四）", arr:"16:50", arrPort:"BKK 蘇凡納布機場", note:""},
+    {tag:"回程", route:"曼谷 → 台北", date:"12/28（一）", dep:"12:40", depPort:"BKK 蘇凡納布機場", dur:"3h40m", flight:"TG634 泰航", arrDate:"12/28（一）", arr:"17:20", arrPort:"TPE 桃園國際機場 T1", note:"航空公司已將所有乘客調整至此航班"}
+  ];
+  var WEEK_ZH = ["日","一","二","三","四","五","六"];
+  var CN_NUM = ["","一","二","三","四","五","六","七","八","九","十"];
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function parseYMD(s){ var p = String(s).split("-"); return new Date(Date.UTC(+p[0], +p[1]-1, +p[2])); }
+  function fmtYMD(d){ return d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate()); }
+  function addDaysYMD(s, n){ var d = parseYMD(s); d.setUTCDate(d.getUTCDate()+n); return fmtYMD(d); }
+  function dayDiffYMD(a, b){ return Math.round((parseYMD(b)-parseYMD(a))/86400000); }
+  function dotDate(s){ return String(s).replace(/-/g, "."); }
+  function mdWeek(s){ var d = parseYMD(s); return (d.getUTCMonth()+1)+"/"+d.getUTCDate()+"（"+WEEK_ZH[d.getUTCDay()]+"）"; }
+  function legacyTripObj(){
+    return {id:LEGACY_TRIP_ID, title:"曼谷聖誕假期", dest:"曼谷", mapCity:"Bangkok", start:"2026-12-24", end:"2026-12-28", legacy:true};
+  }
+  function tripFromDoc(id, data){
+    var t = Object.assign({title:"新旅程", dest:"", mapCity:"", start:"2027-12-24", end:"2027-12-28"}, data || {});
+    t.id = id;
+    t.legacy = (id === LEGACY_TRIP_ID);
+    if (t.legacy){
+      var base = legacyTripObj();
+      ["title","dest","mapCity","start","end"].forEach(function(k){ if (!data || data[k]==null || data[k]==="") t[k] = base[k]; });
     }
-    var tripDates = fmtTripDate(start) + " – " + fmtTripDate(end);
+    return t;
+  }
+  var tripList = [legacyTripObj()];
+  var trip = legacyTripObj();
+  var activeTripId = null;
+  var currentTripId = (function(){ try{ return localStorage.getItem("bkk-current-trip") || null; }catch(e){ return null; } })();
+  var registryReady = false;
+  var unsubReg = [];
+  var pendingDay = null;
+
+  function tripDayCount(t){ return Math.max(1, Math.min(31, dayDiffYMD(t.start, t.end)+1)); }
+  function tripDayLabel(t, i){
+    if (t.dayLabels && t.dayLabels[i] != null) return t.dayLabels[i];
+    return t.legacy ? (LEGACY_DAY_LABELS[i] || "") : "";
+  }
+  function tripLegs(t){
+    if (t.legs) return t.legs;
+    return t.legacy ? LEGACY_LEGS : [];
+  }
+  function isLegacyActive(){ return activeTripId === LEGACY_TRIP_ID; }
+  function mapCityOf(){ return (trip && (trip.mapCity || trip.dest)) || "Bangkok"; }
+
+  function applyTrip(t, opts){
+    opts = opts || {};
+    trip = t;
+    var n = tripDayCount(t);
+    DAY_META.length = 0; DAY_DATES.length = 0;
+    for (var i=0;i<n;i++){
+      var ds = addDaysYMD(t.start, i);
+      DAY_DATES.push(ds);
+      DAY_META.push({date: mdWeek(ds), label: tripDayLabel(t, i)});
+    }
+    TODAY_IDX = getTodayDayIndex();
+    if (opts.fresh){
+      currentDay = (typeof TODAY_IDX === "number") ? TODAY_IDX : 0;
+    }
+    if (pendingDay !== null){ currentDay = pendingDay; pendingDay = null; }
+    if (currentDay >= n) currentDay = n-1;
+    if (currentDay < 0) currentDay = 0;
+    document.title = t.title;
+    var h1 = document.querySelector(".brand h1");
+    if (h1) h1.textContent = t.title;
+    document.documentElement.style.setProperty("--trip-dest", JSON.stringify(t.dest || ""));
+    var foot = document.querySelector("footer.foot");
+    if (foot){
+      foot.textContent = (t.dest ? t.dest+" " : "") + (t.start.slice(5).replace("-","/")) + " → " + (t.end.slice(5).replace("-","/"))
+        + "・" + (t.legacy ? "祝這趟把洽圖洽逛個過癮 🎄" : "祝這趟旅程平安又開心 🎄");
+    }
+    buildDayTabs();
+    fillDaySelect();
+    renderTripHeader();
+    renderFlights();
+  }
+
+  function renderTripHeader(){
+    var el = document.getElementById("countdown");
+    if (!el) return;
+    var start = new Date(trip.start+"T00:00:00+07:00");
+    var end = new Date(trip.end+"T23:59:00+07:00");
+    var now = new Date();
+    var n = tripDayCount(trip);
+    var tripDates = dotDate(trip.start) + " – " + dotDate(trip.end);
     if (now < start){
-      var days = Math.ceil((start - now)/msDay);
+      var days = Math.ceil((start - now)/86400000);
       el.textContent = tripDates + " · 距離出發還有 " + days + " 天";
     } else if (now <= end){
       el.textContent = tripDates + " · 旅途進行中 🎄";
     } else {
-      el.textContent = tripDates + "・曼谷五天四夜";
+      var cn = function(x){ return x<=10 ? CN_NUM[x] : String(x); };
+      el.textContent = tripDates + "・" + (trip.dest||"") + cn(n) + "天" + cn(n-1) + "夜";
     }
+  }
+
+  /* flights (home page) */
+  function legHtml(l, idx){
+    var arrDate = l.arrDate || l.date;
+    return '<div class="flight-leg">'
+      + '<span class="leg-tag '+(idx===0?'out':'ret')+'">'+escapeHtml(l.tag||"")+'</span>'
+      + '<div class="leg-route">'+escapeHtml(l.route||"")+'</div>'
+      + (l.note ? '<div class="leg-note"><span class="leg-note-icon">⚠️</span><span>'+escapeHtml(l.note)+'</span></div>' : '')
+      + '<div class="leg-grid">'
+        + '<div class="leg-point"><div class="date">'+escapeHtml(l.date||"")+'</div><div class="time">'+escapeHtml(l.dep||"")+'</div><div class="place">'+escapeHtml(l.depPort||"")+'</div></div>'
+        + '<div class="leg-mid"><div class="dur">'+escapeHtml(l.dur||"")+'</div><div class="line"></div><div class="leg-flightno">'+escapeHtml(l.flight||"")+'</div></div>'
+        + '<div class="leg-point" style="text-align:right"><div class="date">'+escapeHtml(arrDate||"")+'</div><div class="time">'+escapeHtml(l.arr||"")+'</div><div class="place">'+escapeHtml(l.arrPort||"")+'</div></div>'
+      + '</div></div>';
+  }
+  function renderFlights(){
+    var box = document.getElementById("flight-legs");
+    if (!box) return;
+    var legs = tripLegs(trip);
+    box.innerHTML = legs.length ? legs.map(legHtml).join("")
+      : '<div class="empty-note-inline">還沒有航班資訊，按下面的按鈕新增。</div>';
+  }
+  function flightFormHtml(legs){
+    return legs.map(function(l, i){
+      return '<div class="leg-edit" data-i="'+i+'">'
+        + '<div class="leg-edit-head"><strong>第 '+(i+1)+' 段</strong><button type="button" class="leg-remove">移除</button></div>'
+        + '<div class="field-row"><div class="field"><label>標籤</label><input class="lg-tag" value="'+escapeHtml(l.tag||"")+'" placeholder="去程"></div>'
+        + '<div class="field"><label>路線</label><input class="lg-route" value="'+escapeHtml(l.route||"")+'" placeholder="台北 → 曼谷"></div></div>'
+        + '<div class="field-row"><div class="field"><label>出發日</label><input class="lg-date" value="'+escapeHtml(l.date||"")+'" placeholder="12/24（四）"></div>'
+        + '<div class="field"><label>出發時間</label><input class="lg-dep" value="'+escapeHtml(l.dep||"")+'" placeholder="13:55"></div></div>'
+        + '<div class="field"><label>出發機場</label><input class="lg-depPort" value="'+escapeHtml(l.depPort||"")+'" placeholder="TPE 桃園國際機場 T1"></div>'
+        + '<div class="field-row"><div class="field"><label>飛行時間</label><input class="lg-dur" value="'+escapeHtml(l.dur||"")+'" placeholder="3h55m"></div>'
+        + '<div class="field"><label>航班</label><input class="lg-flight" value="'+escapeHtml(l.flight||"")+'" placeholder="TG633 泰航"></div></div>'
+        + '<div class="field-row"><div class="field"><label>抵達日</label><input class="lg-arrDate" value="'+escapeHtml(l.arrDate||"")+'" placeholder="同出發日可留空"></div>'
+        + '<div class="field"><label>抵達時間</label><input class="lg-arr" value="'+escapeHtml(l.arr||"")+'" placeholder="16:50"></div></div>'
+        + '<div class="field"><label>抵達機場</label><input class="lg-arrPort" value="'+escapeHtml(l.arrPort||"")+'" placeholder="BKK 蘇凡納布機場"></div>'
+        + '<div class="field"><label>提醒（選填）</label><input class="lg-note" value="'+escapeHtml(l.note||"")+'" placeholder="例如：航班時間有異動"></div>'
+        + '</div>';
+    }).join("");
+  }
+  function readFlightForm(box){
+    var out = [];
+    box.querySelectorAll(".leg-edit").forEach(function(el){
+      var g = function(c){ return el.querySelector(c).value.trim(); };
+      var l = {tag:g(".lg-tag"), route:g(".lg-route"), date:g(".lg-date"), dep:g(".lg-dep"), depPort:g(".lg-depPort"),
+               dur:g(".lg-dur"), flight:g(".lg-flight"), arrDate:g(".lg-arrDate"), arr:g(".lg-arr"), arrPort:g(".lg-arrPort"), note:g(".lg-note")};
+      if (l.route || l.dep || l.arr || l.flight) out.push(l);
+    });
+    return out;
+  }
+  function openFlightEditor(){
+    var legs = tripLegs(trip).map(function(l){ return Object.assign({}, l); });
+    if (!legs.length) legs = [{tag:"去程"}, {tag:"回程"}];
+    openSheet("編輯航班資訊", function(){
+      return '<div id="flight-edit-list">'+flightFormHtml(legs)+'</div>'
+        + '<button type="button" class="btn ghost block" id="flight-add-leg" style="margin-top:8px">＋ 新增一段</button>'
+        + '<div class="edit-form-btns" style="margin-top:14px"><button type="button" class="btn primary" id="flight-save">儲存</button><button type="button" class="btn ghost" id="flight-cancel">取消</button></div>';
+    }, {onMount:function(box){
+      function sync(){ legs = readFlightForm(box); }
+      function redraw(){ box.querySelector("#flight-edit-list").innerHTML = flightFormHtml(legs); bindRemove(); }
+      function bindRemove(){
+        box.querySelectorAll(".leg-remove").forEach(function(b){
+          b.addEventListener("click", function(){
+            var i = Number(b.closest(".leg-edit").dataset.i);
+            var raw = [];
+            box.querySelectorAll(".leg-edit").forEach(function(el){
+              var g = function(c){ return el.querySelector(c).value.trim(); };
+              raw.push({tag:g(".lg-tag"), route:g(".lg-route"), date:g(".lg-date"), dep:g(".lg-dep"), depPort:g(".lg-depPort"), dur:g(".lg-dur"), flight:g(".lg-flight"), arrDate:g(".lg-arrDate"), arr:g(".lg-arr"), arrPort:g(".lg-arrPort"), note:g(".lg-note")});
+            });
+            raw.splice(i, 1);
+            legs = raw; redraw();
+          });
+        });
+      }
+      bindRemove();
+      box.querySelector("#flight-add-leg").addEventListener("click", function(){
+        var raw = [];
+        box.querySelectorAll(".leg-edit").forEach(function(el){
+          var g = function(c){ return el.querySelector(c).value.trim(); };
+          raw.push({tag:g(".lg-tag"), route:g(".lg-route"), date:g(".lg-date"), dep:g(".lg-dep"), depPort:g(".lg-depPort"), dur:g(".lg-dur"), flight:g(".lg-flight"), arrDate:g(".lg-arrDate"), arr:g(".lg-arr"), arrPort:g(".lg-arrPort"), note:g(".lg-note")});
+        });
+        raw.push({tag:""});
+        legs = raw; redraw();
+      });
+      box.querySelector("#flight-cancel").addEventListener("click", closeSheet);
+      box.querySelector("#flight-save").addEventListener("click", function(){
+        updateTrip({legs: readFlightForm(box)});
+        closeSheet();
+      });
+    }});
+  }
+  (function wireFlightBtn(){
+    var b = document.getElementById("flight-edit-btn");
+    if (b) b.addEventListener("click", openFlightEditor);
   })();
+
+  /* persist trip settings */
+  function updateTrip(patch){
+    var next = Object.assign({}, trip, patch);
+    if (db){
+      var data = {};
+      Object.keys(patch).forEach(function(k){ data[k] = patch[k]; });
+      if (trip.legacy && !tripDocExists(LEGACY_TRIP_ID)){
+        data = Object.assign({title:trip.title, dest:trip.dest, mapCity:trip.mapCity, start:trip.start, end:trip.end}, data);
+      }
+      db.collection("trips").doc(trip.id).set(data, {merge:true}).catch(function(){});
+      // optimistic local update (the snapshot will confirm it)
+      applyTrip(next);
+      var i = tripList.findIndex(function(x){ return x.id===next.id; });
+      if (i>=0) tripList[i] = next;
+      renderDrawer();
+    } else {
+      applyTrip(next);
+    }
+    renderDay(currentDay);
+  }
+  var knownTripDocs = {};
+  function tripDocExists(id){ return !!knownTripDocs[id]; }
+
+  /* ---------- day tabs (dynamic) ---------- */
+  var dayTabsEl = document.getElementById("day-tabs");
+  function buildDayTabs(){
+    if (!dayTabsEl) return;
+    dayTabsEl.innerHTML = "";
+    DAY_META.forEach(function(d, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day-tab";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", "false");
+      btn.dataset.day = i;
+      var shortDate = d.date.split("（")[0];
+      btn.innerHTML = '<span class="num">DAY '+(i+1)+'</span><span class="date">'+shortDate+'</span>'
+        + (i===TODAY_IDX ? '<span class="today-dot" aria-hidden="true"></span>' : '');
+      btn.addEventListener("click", function(){ renderDay(i); });
+      dayTabsEl.appendChild(btn);
+    });
+    var add = document.createElement("button");
+    add.type = "button";
+    add.className = "day-tab add-day";
+    add.setAttribute("aria-label", "新增一天");
+    add.innerHTML = '<span class="num">＋</span><span class="date">新增</span>';
+    add.addEventListener("click", addTripDay);
+    dayTabsEl.appendChild(add);
+  }
+  function fillDaySelect(){
+    var sel = document.getElementById("fi-day");
+    if (!sel) return;
+    var keep = sel.value;
+    sel.innerHTML = "";
+    DAY_META.forEach(function(d, i){
+      var opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = "DAY " + (i+1) + "・" + d.date;
+      sel.appendChild(opt);
+    });
+    sel.value = (keep !== "" && Number(keep) < DAY_META.length) ? keep : currentDay;
+  }
+  function addTripDay(){
+    var n = tripDayCount(trip);
+    if (n >= 31){ alert("最多 31 天喔。"); return; }
+    pendingDay = n;
+    updateTrip({end: addDaysYMD(trip.end, 1)});
+  }
+  function removeLastDay(){
+    var n = tripDayCount(trip);
+    if (n <= 1) return;
+    if (stopsForDay(n-1).length){ alert("這一天還有行程，請先刪除或搬到其他天。"); return; }
+    if (!confirm("移除 DAY "+n+"（"+DAY_META[n-1].date+"）？")) return;
+    pendingDay = n-2;
+    var labels = Object.assign({}, trip.dayLabels || {});
+    delete labels[n-1];
+    updateTrip({end: addDaysYMD(trip.end, -1), dayLabels: labels});
+  }
+  function editDayLabel(){
+    var idx = currentDay;
+    openSheet("DAY "+(idx+1)+"・"+DAY_META[idx].date, function(){
+      return '<div class="field"><label>這一天的標題（例如：大皇宮＋水上市場）</label><input id="dl-input" type="text" maxlength="60" value="'+escapeHtml(DAY_META[idx].label||"")+'"></div>'
+        + '<div class="edit-form-btns" style="margin-top:12px"><button type="button" class="btn primary" id="dl-save">儲存</button><button type="button" class="btn ghost" id="dl-cancel">取消</button></div>';
+    }, {onMount:function(box){
+      var input = box.querySelector("#dl-input"); input.focus();
+      var save = function(){
+        var labels = Object.assign({}, trip.dayLabels || {});
+        var v = input.value.trim();
+        if (!trip.dayLabels && trip.legacy){
+          LEGACY_DAY_LABELS.forEach(function(l, i){ labels[i] = l; });
+        }
+        labels[idx] = v;
+        closeSheet();
+        updateTrip({dayLabels: labels});
+      };
+      box.querySelector("#dl-save").addEventListener("click", save);
+      input.addEventListener("keydown", function(e){ if (e.key==="Enter") save(); });
+      box.querySelector("#dl-cancel").addEventListener("click", closeSheet);
+    }});
+  }
+
+  /* ---------- generic sheet (modal) + lightbox ---------- */
+  var sheetOverlay = document.getElementById("sheet-overlay");
+  var sheetBox = document.getElementById("sheet-box");
+  var sheetState = null;   // {title, builder, opts}
+  function openSheet(title, builder, opts){
+    sheetState = {title:title, builder:builder, opts:opts||{}};
+    drawSheet(0);
+    sheetOverlay.hidden = false;
+    document.body.classList.add("sheet-open");
+  }
+  function drawSheet(keepScroll){
+    if (!sheetState) return;
+    var prev = sheetBox.querySelector(".sheet-body");
+    var top = (keepScroll && prev) ? prev.scrollTop : 0;
+    sheetBox.classList.toggle("wide", !!sheetState.opts.wide);
+    sheetBox.innerHTML = '<div class="sheet-head"><h3>'+escapeHtml(sheetState.title)+'</h3><button type="button" class="sheet-close" aria-label="關閉">×</button></div>'
+      + '<div class="sheet-body">'+sheetState.builder()+'</div>';
+    sheetBox.querySelector(".sheet-close").addEventListener("click", closeSheet);
+    if (sheetState.opts.onMount) sheetState.opts.onMount(sheetBox);
+    var body = sheetBox.querySelector(".sheet-body");
+    if (top) body.scrollTop = top;
+  }
+  function refreshSheet(tag){
+    if (sheetState && sheetState.opts.tag === tag && !sheetOverlay.hidden) drawSheet(1);
+  }
+  function closeSheet(){
+    sheetOverlay.hidden = true;
+    sheetBox.innerHTML = "";
+    sheetState = null;
+    document.body.classList.remove("sheet-open");
+  }
+  sheetOverlay.addEventListener("click", function(e){ if (e.target === sheetOverlay) closeSheet(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    if (!sheetOverlay.hidden) closeSheet();
+    var lb = document.getElementById("lightbox");
+    if (lb && !lb.hidden) closeLightbox();
+    closeDrawer();
+  });
+
+  function openLightbox(url){
+    var lb = document.getElementById("lightbox");
+    var img = lb.querySelector("img");
+    lb.classList.remove("zoomed");
+    img.src = url;
+    lb.hidden = false;
+    document.body.classList.add("sheet-open");
+  }
+  function closeLightbox(){
+    var lb = document.getElementById("lightbox");
+    lb.hidden = true;
+    lb.querySelector("img").src = "";
+    if (sheetOverlay.hidden) document.body.classList.remove("sheet-open");
+  }
+  (function wireLightbox(){
+    var lb = document.getElementById("lightbox");
+    lb.querySelector(".lb-close").addEventListener("click", closeLightbox);
+    lb.addEventListener("click", function(e){
+      if (e.target === lb || e.target.classList.contains("lb-scroll")) closeLightbox();
+    });
+    lb.querySelector("img").addEventListener("click", function(e){
+      e.stopPropagation();
+      lb.classList.toggle("zoomed");
+    });
+    document.addEventListener("click", function(e){
+      var img = e.target.closest && e.target.closest(".media-photo-wrap img, .shop-thumb img, .map-img-wrap img, .gift-thumb img");
+      if (img && img.getAttribute("src")) openLightbox(img.getAttribute("src"));
+    });
+  })();
+
+  /* ---------- trip drawer ---------- */
+  function openDrawer(){
+    document.getElementById("trip-drawer").classList.add("open");
+    document.getElementById("drawer-backdrop").hidden = false;
+    document.getElementById("trip-menu-btn").setAttribute("aria-expanded", "true");
+    renderDrawer();
+  }
+  function closeDrawer(){
+    var d = document.getElementById("trip-drawer");
+    if (!d) return;
+    d.classList.remove("open");
+    document.getElementById("drawer-backdrop").hidden = true;
+    document.getElementById("trip-menu-btn").setAttribute("aria-expanded", "false");
+  }
+  function tripRowHtml(t){
+    var n = tripDayCount(t);
+    return '<button type="button" class="trip-row'+(t.id===activeTripId?' active':'')+'" data-id="'+escapeHtml(t.id)+'">'
+      + '<span class="trip-row-title">'+escapeHtml(t.title)+'</span>'
+      + '<span class="trip-row-dates">'+dotDate(t.start)+' – '+dotDate(t.end)+'・'+n+' 天</span>'
+      + (t.id===activeTripId ? '<span class="trip-row-now">目前查看</span>' : '')
+      + '</button>';
+  }
+  function renderDrawer(){
+    var body = document.getElementById("drawer-body");
+    if (!body) return;
+    var today = fmtYMD(new Date());
+    var current = tripList.filter(function(t){ return t.end >= today; }).sort(function(a,b){ return a.start<b.start?-1:1; });
+    var past = tripList.filter(function(t){ return t.end < today; }).sort(function(a,b){ return a.start<b.start?1:-1; });
+    var pastHasActive = past.some(function(t){ return t.id===activeTripId; });
+    var html = '<div class="drawer-sec-title">目前與即將出發</div>';
+    html += current.length ? current.map(tripRowHtml).join("") : '<div class="drawer-empty">目前沒有即將出發的旅程</div>';
+    html += '<details class="drawer-past"'+(pastHasActive?' open':'')+'><summary>往年旅程（'+past.length+'）</summary>'
+      + (past.length ? past.map(tripRowHtml).join("") : '<div class="drawer-empty">還沒有往年的旅程</div>')
+      + '</details>';
+    html += '<div class="drawer-actions">'
+      + (db ? '<button type="button" class="btn primary block" id="drawer-new">＋ 新增旅程</button>' : '')
+      + '<button type="button" class="btn ghost block" id="drawer-settings">⚙ 目前旅程設定</button>'
+      + '</div>';
+    body.innerHTML = html;
+  }
+  (function wireDrawer(){
+    document.getElementById("trip-menu-btn").addEventListener("click", function(){
+      var open = document.getElementById("trip-drawer").classList.contains("open");
+      if (open) closeDrawer(); else openDrawer();
+    });
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+    document.getElementById("drawer-body").addEventListener("click", function(e){
+      var row = e.target.closest(".trip-row");
+      if (row){ switchTrip(row.dataset.id); return; }
+      if (e.target.closest("#drawer-new")){ closeDrawer(); openNewTrip(); return; }
+      if (e.target.closest("#drawer-settings")){ closeDrawer(); openTripSettings(); return; }
+    });
+  })();
+
+  /* ---------- trip settings / new trip ---------- */
+  function openTripSettings(){
+    var t = trip;
+    openSheet("旅程設定", function(){
+      return '<div class="field"><label>旅程名稱</label><input id="ts-title" type="text" maxlength="40" value="'+escapeHtml(t.title)+'"></div>'
+        + '<div class="field-row"><div class="field"><label>目的地</label><input id="ts-dest" type="text" maxlength="20" value="'+escapeHtml(t.dest||"")+'" placeholder="曼谷"></div>'
+        + '<div class="field"><label>地圖搜尋城市（英文較準）</label><input id="ts-city" type="text" maxlength="30" value="'+escapeHtml(t.mapCity||"")+'" placeholder="Bangkok"></div></div>'
+        + '<div class="field-row"><div class="field"><label>出發日</label><input id="ts-start" type="date" value="'+t.start+'"></div>'
+        + '<div class="field"><label>回程日</label><input id="ts-end" type="date" value="'+t.end+'"></div></div>'
+        + '<p class="sheet-hint">想多玩幾天：把回程日往後改，或在「行程」頁最右邊按「＋新增」。</p>'
+        + '<div class="edit-form-btns" style="margin-top:12px"><button type="button" class="btn primary" id="ts-save">儲存</button><button type="button" class="btn ghost" id="ts-cancel">取消</button></div>'
+        + (!t.legacy && db ? '<button type="button" class="btn danger block" id="ts-delete" style="margin-top:18px">刪除這趟旅程（含所有資料）</button>' : '');
+    }, {onMount:function(box){
+      box.querySelector("#ts-cancel").addEventListener("click", closeSheet);
+      box.querySelector("#ts-save").addEventListener("click", function(){
+        var title = box.querySelector("#ts-title").value.trim();
+        var start = box.querySelector("#ts-start").value, end = box.querySelector("#ts-end").value;
+        if (!title || !start || !end){ alert("名稱、出發日和回程日都要填喔。"); return; }
+        if (end < start){ alert("回程日不能比出發日早。"); return; }
+        var count = dayDiffYMD(start, end)+1;
+        if (count > 31){ alert("最多 31 天喔。"); return; }
+        var maxDay = state.itinerary.reduce(function(m, s){ return Math.max(m, s.day); }, -1);
+        if (count <= maxDay){ alert("DAY "+(maxDay+1)+" 還有行程，請先刪除或搬到前面的天數，再縮短日期。"); return; }
+        closeSheet();
+        updateTrip({title:title, dest:box.querySelector("#ts-dest").value.trim(), mapCity:box.querySelector("#ts-city").value.trim(), start:start, end:end});
+      });
+      var del = box.querySelector("#ts-delete");
+      if (del) del.addEventListener("click", function(){
+        if (!confirm("確定刪除「"+trip.title+"」？行程、購物、行李、分帳資料都會一起刪除，無法復原。")) return;
+        var id = trip.id;
+        closeSheet();
+        deleteTripData(id).then(function(){
+          var rest = tripList.filter(function(x){ return x.id !== id; });
+          currentTripId = null;
+          try{ localStorage.removeItem("bkk-current-trip"); }catch(e){}
+          activateTrip(pickDefaultTrip(rest.length ? rest : [legacyTripObj()]));
+        });
+      });
+    }});
+  }
+  var TRIP_COLLECTIONS = ["itinerary","shopping","packing","prep","meta","splits","gifts"];
+  function deleteTripData(id){
+    var base = db.collection("trips").doc(id);
+    var jobs = TRIP_COLLECTIONS.map(function(name){
+      return base.collection(name).get().then(function(snap){
+        var b = db.batch(); var n = 0;
+        snap.docs.forEach(function(d){ b.delete(base.collection(name).doc(d.id)); n++; });
+        return n ? b.commit() : null;
+      });
+    });
+    return Promise.all(jobs).then(function(){ return base.delete(); }).catch(function(){});
+  }
+  function pickDefaultTrip(list){
+    var today = fmtYMD(new Date());
+    var upcoming = list.filter(function(t){ return t.end >= today; }).sort(function(a,b){ return a.start<b.start?-1:1; });
+    if (upcoming.length) return upcoming[0];
+    return list.slice().sort(function(a,b){ return a.start<b.start?1:-1; })[0];
+  }
+  function nextChristmasStart(){
+    var now = new Date();
+    var y = now.getUTCFullYear();
+    var d = y+"-12-24";
+    if (fmtYMD(now) > addDaysYMD(d, 4)) d = (y+1)+"-12-24";
+    return d;
+  }
+  function openNewTrip(){
+    var startDefault = nextChristmasStart();
+    var opts = tripList.map(function(t){ return '<option value="'+escapeHtml(t.id)+'"'+(t.id===activeTripId?' selected':'')+'>'+escapeHtml(t.title)+'（'+dotDate(t.start)+'）</option>'; }).join("");
+    openSheet("新增旅程", function(){
+      return '<div class="field"><label>旅程名稱</label><input id="nt-title" type="text" maxlength="40" placeholder="例如：芭達雅聖誕假期"></div>'
+        + '<div class="field-row"><div class="field"><label>目的地</label><input id="nt-dest" type="text" maxlength="20" placeholder="曼谷"></div>'
+        + '<div class="field"><label>地圖搜尋城市（英文較準）</label><input id="nt-city" type="text" maxlength="30" placeholder="Bangkok"></div></div>'
+        + '<div class="field-row"><div class="field"><label>出發日</label><input id="nt-start" type="date" value="'+startDefault+'"></div>'
+        + '<div class="field"><label>回程日</label><input id="nt-end" type="date" value="'+addDaysYMD(startDefault,4)+'"></div></div>'
+        + '<div class="field"><label>從哪一趟帶入資料</label><select id="nt-src">'+opts+'</select></div>'
+        + '<div class="copy-opts">'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-packing" checked> 行李清單（勾選會清空）</label>'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-prep" checked> 事前準備（全部重設為未完成）</label>'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-gift" checked> 伴手禮清單（含照片，採買狀態重設）</label>'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-gifts"> 分裝清單（每年對象不同，預設不帶）</label>'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-shop"> 其他人的購物清單</label>'
+          + '<label class="copy-opt"><input type="checkbox" id="cp-itin"> 行程（當作草稿，花費與已到過會清空）</label>'
+        + '</div>'
+        + '<div class="edit-form-btns" style="margin-top:14px"><button type="button" class="btn primary" id="nt-create">建立旅程</button><button type="button" class="btn ghost" id="nt-cancel">取消</button></div>'
+        + '<p class="sheet-hint" id="nt-status"></p>';
+    }, {onMount:function(box){
+      box.querySelector("#nt-cancel").addEventListener("click", closeSheet);
+      box.querySelector("#nt-create").addEventListener("click", function(){
+        var title = box.querySelector("#nt-title").value.trim();
+        var start = box.querySelector("#nt-start").value, end = box.querySelector("#nt-end").value;
+        if (!title){ box.querySelector("#nt-title").focus(); return; }
+        if (!start || !end || end < start){ alert("請確認出發日與回程日。"); return; }
+        if (dayDiffYMD(start, end)+1 > 31){ alert("最多 31 天喔。"); return; }
+        var btn = box.querySelector("#nt-create");
+        btn.disabled = true;
+        box.querySelector("#nt-status").textContent = "建立中…";
+        createTrip({
+          title:title, dest:box.querySelector("#nt-dest").value.trim(), mapCity:box.querySelector("#nt-city").value.trim(),
+          start:start, end:end, src:box.querySelector("#nt-src").value,
+          copy:{packing:box.querySelector("#cp-packing").checked, prep:box.querySelector("#cp-prep").checked,
+                gift:box.querySelector("#cp-gift").checked, gifts:box.querySelector("#cp-gifts").checked,
+                shop:box.querySelector("#cp-shop").checked, itin:box.querySelector("#cp-itin").checked}
+        }).then(function(t){
+          closeSheet();
+          switchTrip(t.id, t);
+        }).catch(function(){
+          btn.disabled = false;
+          box.querySelector("#nt-status").textContent = "建立失敗，請稍後再試。";
+        });
+      });
+    }});
+  }
+  function createTrip(o){
+    var id = "trip-" + Date.now().toString(36);
+    var srcId = o.src || LEGACY_TRIP_ID;
+    var srcTrip = tripList.find(function(t){ return t.id === srcId; }) || legacyTripObj();
+    function srcCol(n){ return srcId===LEGACY_TRIP_ID ? db.collection(n) : db.collection("trips").doc(srcId).collection(n); }
+    function dstCol(n){ return db.collection("trips").doc(id).collection(n); }
+    function copy(name, tf, filter){
+      return srcCol(name).get().then(function(snap){
+        var docs = snap.docs.map(function(d){ return {id:d.id, data:d.data()}; })
+          .filter(function(x){ return !filter || filter(x.data); });
+        var chain = Promise.resolve();
+        for (var i=0;i<docs.length;i+=400){
+          (function(chunk){
+            chain = chain.then(function(){
+              var b = db.batch();
+              chunk.forEach(function(x){ b.set(dstCol(name).doc(x.id), tf ? tf(x.data) : x.data); });
+              return b.commit();
+            });
+          })(docs.slice(i, i+400));
+        }
+        return chain;
+      });
+    }
+    var jobs = [];
+    if (o.copy.packing) jobs.push(copy("packing", function(d){ d.checkedTimmy = false; d.checkedAsan = false; d.status = ""; return d; }));
+    if (o.copy.prep) jobs.push(copy("prep", function(d){ d.done = false; return d; }));
+    var resetBuy = function(d){ d.bought = false; d.spent = null; return d; };
+    if (o.copy.gift) jobs.push(copy("shopping", resetBuy, function(d){ return d.owner === "gift"; }));
+    if (o.copy.shop) jobs.push(copy("shopping", resetBuy, function(d){ return d.owner !== "gift"; }));
+    if (o.copy.gift && o.copy.gifts) jobs.push(copy("gifts", function(d){ d.packed = false; return d; }));
+    var tripDoc = {title:o.title, dest:o.dest, mapCity:o.mapCity, start:o.start, end:o.end, createdAt:Date.now()};
+    if (o.copy.itin){
+      jobs.push(copy("itinerary", function(d){ d.visited = false; d.expense = null; d.photoUrl = null; return d; }));
+      var labels = {};
+      var cnt = tripDayCount(srcTrip);
+      for (var i=0;i<cnt;i++){ var l = tripDayLabel(srcTrip, i); if (l) labels[i] = l; }
+      tripDoc.dayLabels = labels;
+    }
+    return Promise.all(jobs).then(function(){
+      return db.collection("trips").doc(id).set(tripDoc);
+    }).then(function(){
+      return tripFromDoc(id, tripDoc);
+    });
+  }
+
+  /* ---------- trip switching ---------- */
+  function resetStateForTrip(t){
+    var legacy = (t.id === LEGACY_TRIP_ID);
+    state.prep = legacy ? DEFAULT_PREP.slice() : [];
+    state.shopping = legacy ? DEFAULT_SHOPPING.slice() : [];
+    state.packing = legacy ? DEFAULT_PACKING.map(function(g){ return {cat:g.cat, items:g.items.slice()}; }) : [];
+    state.itinerary = legacy ? ITINERARY_SEED.slice() : [];
+    state.splits = [];
+    state.gifts = [];
+    state.packNote = "";
+    budgetLimit = null;
+    editingItinId = null; editingShopId = null; editingPackId = null;
+  }
+  function renderAll(){
+    renderBudget(); renderPrep(); renderShopping(); renderPacking(); renderDay(currentDay); renderSplit(); renderMaps(); renderDrawer();
+  }
+  function activateTrip(t){
+    if (activeTripId === t.id){
+      var i = tripList.findIndex(function(x){ return x.id===t.id; });
+      if (i>=0) tripList[i] = t;
+      applyTrip(t);
+      renderAll();
+      return;
+    }
+    unsub.forEach(function(fn){ try{ fn(); }catch(e){} });
+    unsub.length = 0;
+    activeTripId = t.id;
+    flagsLoaded = false; souvenirImporting = false;
+    resetStateForTrip(t);
+    applyTrip(t, {fresh:true});
+    renderAll();
+    if (db) subscribeTripCollections();
+  }
+  function switchTrip(id, tObj){
+    var t = tObj || tripList.find(function(x){ return x.id === id; });
+    if (!t) return;
+    if (tObj && !tripList.some(function(x){ return x.id===id; })) tripList.unshift(tObj);
+    currentTripId = id;
+    try{ localStorage.setItem("bkk-current-trip", id); }catch(e){}
+    closeDrawer();
+    activateTrip(t);
+    var homeTab = document.querySelector('.tab-btn[data-tab="home"]');
+    if (homeTab) homeTab.click();
+    window.scrollTo(0, 0);
+  }
+  function subscribeRegistry(){
+    unsubReg.push(db.collection("trips").onSnapshot(function(snap){
+      knownTripDocs = {};
+      var list = snap.docs.map(function(d){ knownTripDocs[d.id] = true; return tripFromDoc(d.id, d.data()); });
+      if (!knownTripDocs[LEGACY_TRIP_ID]) list.push(legacyTripObj());
+      list.sort(function(a,b){ return a.start<b.start?1:-1; });
+      tripList = list;
+      registryReady = true;
+      var cur = currentTripId ? list.find(function(x){ return x.id===currentTripId; }) : null;
+      if (!cur) cur = pickDefaultTrip(list);
+      currentTripId = cur.id;
+      activateTrip(cur);
+    }, function(){
+      registryReady = true;
+      tripList = [legacyTripObj()];
+      if (!activeTripId) activateTrip(legacyTripObj());
+    }));
+  }
 
   /* ---------- checkmark svg ---------- */
   var CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1316,7 +2148,7 @@
     var titleEl = document.getElementById("gmap-modal-title");
     var extLink = document.getElementById("gmap-modal-external");
     if (!overlay || !frame) return;
-    var q = encodeURIComponent(query + " Bangkok");
+    var q = encodeURIComponent(query + " " + mapCityOf());
     frame.src = "https://maps.google.com/maps?q=" + q + "&z=16&output=embed";
     if (titleEl) titleEl.textContent = label || query;
     if (extLink) extLink.href = "https://www.google.com/maps/search/?api=1&query=" + q;
@@ -1373,7 +2205,7 @@
   function setBudgetLimit(v){
     budgetLimit = v;
     if (db){
-      db.collection("meta").doc("budget").set({limit: v}).catch(function(){});
+      col("meta").doc("budget").set({limit: v}).catch(function(){});
     } else {
       setBudgetLimitLocal(v);
     }
@@ -1460,7 +2292,7 @@
     if (!item) return;
     var next = !item.done;
     if (db){
-      db.collection("prep").doc(id).update({done: next}).catch(function(){});
+      col("prep").doc(id).update({done: next}).catch(function(){});
     } else {
       item.done = next;
       saveLocal();
@@ -1471,7 +2303,7 @@
     var id = "prep-custom-" + Date.now() + "-" + Math.floor(Math.random()*1000);
     var doc = Object.assign({id:id, done:false}, data);
     if (db){
-      db.collection("prep").doc(id).set(withoutId(doc)).catch(function(){
+      col("prep").doc(id).set(withoutId(doc)).catch(function(){
         state.prep.push(doc); renderPrep();
       });
     } else {
@@ -1480,7 +2312,7 @@
   }
   function deletePrepItem(id){
     if (db){
-      db.collection("prep").doc(id).delete().catch(function(){});
+      col("prep").doc(id).delete().catch(function(){});
     } else {
       state.prep = state.prep.filter(function(p){ return p.id!==id; });
       saveLocal();
@@ -1540,18 +2372,40 @@
     wrap.innerHTML = "";
     refreshPackCatList();
     var totalDone = 0, totalAll = 0;
-    state.packing.forEach(function(g){
-      var gAll = g.items.length * 2;
-      var gDone = g.items.reduce(function(n,it){ return n + (it.checkedTimmy?1:0) + (it.checkedAsan?1:0); }, 0);
+    var packSel = pickPackCat();
+    var nav = document.getElementById("pack-nav");
+    if (nav){
+      nav.innerHTML = state.packing.map(function(g){
+        var live = g.items.filter(function(it){ return !it.status; });
+        var a = live.length * 2;
+        var d = live.reduce(function(n,it){ return n + (it.checkedTimmy?1:0) + (it.checkedAsan?1:0); }, 0);
+        return '<button type="button" class="chip pack-cat-chip'+((a&&d===a)?' complete':'')+'" data-cat="'+escapeHtml(g.cat)+'" aria-pressed="'+(g.cat===packSel?'true':'false')+'">'
+          + escapeHtml(g.cat)+'<span class="chip-count">'+d+'/'+a+'</span></button>';
+      }).join("");
+    }
+    if (!state.packing.length){
+      wrap.innerHTML = '<div class="card empty-note">還沒有行李項目。<br><button type="button" class="btn primary" id="pack-load-default" style="margin-top:10px">載入預設行李清單</button></div>';
+      var ld = document.getElementById("pack-load-default");
+      if (ld) ld.addEventListener("click", loadDefaultPacking);
+    }
+    state.packing.forEach(function(g, gi){
+      var gLive = g.items.filter(function(it){ return !it.status; });
+      var gAll = gLive.length * 2;
+      var gDone = gLive.reduce(function(n,it){ return n + (it.checkedTimmy?1:0) + (it.checkedAsan?1:0); }, 0);
       totalDone += gDone; totalAll += gAll;
+      if (g.cat !== packSel) return;
       var sec = document.createElement("div");
       sec.className = "pack-cat card";
       sec.style.padding = "14px 16px 6px";
-      var head = '<h3>'+escapeHtml(g.cat)+'</h3><div class="cat-progress">'+gDone+'/'+gAll+'</div>';
+      var skipN = g.items.filter(function(it){ return it.status==="skip"; }).length;
+      var localN = g.items.filter(function(it){ return it.status==="local"; }).length;
+      var head = '<h3 class="tape-label">'+escapeHtml(g.cat)+'</h3><div class="cat-progress">'+gDone+'/'+gAll
+        + (localN?' ・ 當地買 '+localN:'') + (skipN?' ・ 用不到 '+skipN:'') + '</div>';
       var rows = g.items.map(function(it){
         if (it.id === editingPackId) return packEditFormHtml(it);
         var bothDone = it.checkedTimmy && it.checkedAsan;
-        return '<div class="pack-row" data-id="'+it.id+'">'
+        var st = it.status || "";
+        return '<div class="pack-row'+(st?' st-'+st:'')+'" data-id="'+it.id+'">'
           + '<div class="pack-checks">'
             + '<button type="button" class="pack-check'+(it.checkedTimmy?' checked':'')+'" data-id="'+it.id+'" data-owner="timmy" aria-pressed="'+(it.checkedTimmy?"true":"false")+'" aria-label="火鍋：標記「'+escapeHtml(it.name)+'」已收">'+CHECK_SVG+'</button>'
             + '<button type="button" class="pack-check'+(it.checkedAsan?' checked':'')+'" data-id="'+it.id+'" data-owner="asan" aria-pressed="'+(it.checkedAsan?"true":"false")+'" aria-label="阿殤：標記「'+escapeHtml(it.name)+'」已收">'+CHECK_SVG+'</button>'
@@ -1559,8 +2413,14 @@
           + '<div class="pack-body">'
             + '<div class="pack-title'+(bothDone?' both-done':'')+'">'+escapeHtml(it.name)+'</div>'
             + (it.note ? '<div class="pack-note">'+escapeHtml(it.note)+'</div>' : '')
+            + (openPackStatusId===it.id ? '<div class="pack-st-pick" role="group" aria-label="狀態">'
+                + [["","要帶"],["local","當地買"],["skip","用不到"]].map(function(o){
+                    return '<button type="button" class="pack-st-opt st-'+(o[0]||'bring')+((it.status||"")===o[0]?' sel':'')+'" data-id="'+it.id+'" data-st="'+o[0]+'">'+o[1]+'</button>';
+                  }).join("")
+              + '</div>' : '')
           + '</div>'
           + '<div class="pack-actions">'
+            + '<button type="button" class="pack-st-btn'+(st?' on':'')+'" aria-label="標記「'+escapeHtml(it.name)+'」用不到或當地買" aria-expanded="'+(openPackStatusId===it.id?'true':'false')+'" data-id="'+it.id+'">'+(st==="skip"?'用不到':st==="local"?'當地買':'⋯')+'</button>'
             + '<button type="button" class="pack-edit" aria-label="編輯「'+escapeHtml(it.name)+'」" data-id="'+it.id+'">✎</button>'
             + '<button type="button" class="pack-del" aria-label="刪除「'+escapeHtml(it.name)+'」" data-id="'+it.id+'">×</button>'
           + '</div>'
@@ -1571,6 +2431,20 @@
         btn.addEventListener("click", function(e){
           e.stopPropagation();
           togglePacking(btn.dataset.id, btn.dataset.owner);
+        });
+      });
+      sec.querySelectorAll(".pack-st-btn").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
+          openPackStatusId = (openPackStatusId === btn.dataset.id) ? null : btn.dataset.id;
+          renderPacking();
+        });
+      });
+      sec.querySelectorAll(".pack-st-opt").forEach(function(btn){
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
+          openPackStatusId = null;
+          setPackStatus(btn.dataset.id, btn.dataset.st);
         });
       });
       sec.querySelectorAll(".pack-edit").forEach(function(btn){
@@ -1609,10 +2483,86 @@
         });
       });
       wrap.appendChild(sec);
+      var nextG = state.packing[gi+1];
+      if (nextG){
+        var nb = document.createElement("button");
+        nb.type = "button"; nb.className = "btn ghost block pack-next";
+        nb.textContent = "下一類：" + nextG.cat + " →";
+        nb.addEventListener("click", function(){ setPackCat(nextG.cat); window.scrollTo({top:0, behavior:"smooth"}); });
+        wrap.appendChild(nb);
+      }
     });
     document.getElementById("pack-fill").style.width = (totalAll? (totalDone/totalAll*100):0) + "%";
     document.getElementById("pack-label").textContent = totalDone + "/" + totalAll;
+    renderPackNote();
   }
+  var packCatSel = (function(){ try{ return localStorage.getItem("bkk-pack-cat"); }catch(e){ return null; } })();
+  function pickPackCat(){
+    if (packCatSel && state.packing.some(function(g){ return g.cat===packCatSel; })) return packCatSel;
+    return state.packing.length ? state.packing[0].cat : null;
+  }
+  function setPackCat(c){
+    packCatSel = c;
+    try{ localStorage.setItem("bkk-pack-cat", c); }catch(e){}
+    renderPacking();
+  }
+  (function wirePackNav(){
+    var nav = document.getElementById("pack-nav");
+    if (!nav) return;
+    nav.addEventListener("click", function(e){
+      var b = e.target.closest(".pack-cat-chip");
+      if (b) setPackCat(b.dataset.cat);
+    });
+  })();
+  function loadDefaultPacking(){
+    var groups = DEFAULT_PACKING.map(function(g){ return {cat:g.cat, items:g.items.map(function(it){ return Object.assign({}, it); })}; });
+    if (db){
+      var flat = flattenPacking(groups);
+      var b = db.batch();
+      flat.forEach(function(d){ b.set(col("packing").doc(d.id), withoutId(d)); });
+      b.commit().catch(function(){});
+    } else {
+      state.packing = groups; saveLocal(); renderPacking();
+    }
+  }
+  var openPackStatusId = null;
+  function setPackStatus(id, st){
+    if (db){
+      col("packing").doc(id).update({status: st}).catch(function(){});
+      renderPacking();
+    } else {
+      state.packing.forEach(function(g){ g.items.forEach(function(it){ if (it.id===id) it.status = st; }); });
+      saveLocal();
+      renderPacking();
+    }
+  }
+  /* 備註便條紙 */
+  var packNoteTimer = null;
+  function renderPackNote(){
+    var ta = document.getElementById("pack-note-text");
+    if (!ta) return;
+    if (document.activeElement === ta) return;   // 正在輸入時不蓋掉
+    if (ta.value !== (state.packNote||"")) ta.value = state.packNote || "";
+  }
+  function savePackNote(){
+    var ta = document.getElementById("pack-note-text");
+    var st = document.getElementById("pack-note-state");
+    var v = ta.value;
+    state.packNote = v;
+    if (db){
+      col("meta").doc("packnote").set({text: v}).then(function(){ if(st){ st.textContent = "已儲存"; setTimeout(function(){ if(st.textContent==="已儲存") st.textContent=""; }, 1500); } })
+        .catch(function(){ if(st) st.textContent = "儲存失敗"; });
+    } else { saveLocal(); if(st) st.textContent = ""; }
+  }
+  (function wirePackNote(){
+    var ta = document.getElementById("pack-note-text");
+    if (!ta) return;
+    ta.addEventListener("input", function(){
+      var st = document.getElementById("pack-note-state"); if (st) st.textContent = "…";
+      clearTimeout(packNoteTimer); packNoteTimer = setTimeout(savePackNote, 700);
+    });
+    ta.addEventListener("blur", function(){ if (packNoteTimer){ clearTimeout(packNoteTimer); packNoteTimer = null; savePackNote(); } });
+  })();
   function togglePacking(id, owner){
     var found;
     state.packing.forEach(function(g){ g.items.forEach(function(it){ if(it.id===id) found=it; }); });
@@ -1622,7 +2572,7 @@
     if (db){
       var patch = {};
       patch[field] = next;
-      db.collection("packing").doc(id).update(patch).catch(function(){});
+      col("packing").doc(id).update(patch).catch(function(){});
     } else {
       found[field] = next;
       saveLocal();
@@ -1631,7 +2581,7 @@
   }
   function updatePackingItem(id, patch){
     if (db){
-      db.collection("packing").doc(id).update(patch).catch(function(){});
+      col("packing").doc(id).update(patch).catch(function(){});
     } else {
       var flat = flattenPackingFlat();
       flat.forEach(function(it){ if(it.id===id) Object.assign(it, patch); });
@@ -1651,7 +2601,7 @@
     var id = "pack-custom-" + Date.now() + "-" + Math.floor(Math.random()*1000);
     var doc = Object.assign({id:id, note:"", checkedTimmy:false, checkedAsan:false}, data);
     if (db){
-      db.collection("packing").doc(id).set(withoutId(doc)).catch(function(){
+      col("packing").doc(id).set(withoutId(doc)).catch(function(){
         addPackingItemLocal(doc);
       });
     } else {
@@ -1660,7 +2610,7 @@
   }
   function deletePackingItem(id){
     if (db){
-      db.collection("packing").doc(id).delete().catch(function(){});
+      col("packing").doc(id).delete().catch(function(){});
     } else {
       state.packing = regroupPackingFromFlat(flattenPackingFlat().filter(function(it){ return it.id!==id; }));
       saveLocal();
@@ -1681,20 +2631,6 @@
   }
 
   /* ---------- itinerary render ---------- */
-  var dayTabsEl = document.getElementById("day-tabs");
-  DAY_META.forEach(function(d, i){
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "day-tab";
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", "false");
-    btn.dataset.day = i;
-    var shortDate = d.date.split("（")[0];
-    btn.innerHTML = '<span class="num">DAY '+(i+1)+'</span><span class="date">'+shortDate+'</span>'
-      + (i===TODAY_IDX ? '<span class="today-dot" aria-hidden="true"></span>' : '');
-    btn.addEventListener("click", function(){ renderDay(i); });
-    dayTabsEl.appendChild(btn);
-  });
   function stopsForDay(dayIdx){
     return state.itinerary.filter(function(s){ return s.day===dayIdx; }).sort(function(a,b){ return a.order-b.order; });
   }
@@ -1740,7 +2676,9 @@
     }
     var meta = DAY_META[idx];
     document.getElementById("day-num").textContent = "DAY " + (idx+1);
-    document.getElementById("day-label").textContent = meta.date + "・" + meta.label;
+    document.getElementById("day-label").textContent = meta.date + (meta.label ? "・" + meta.label : "");
+    var rmBtn = document.getElementById("remove-day-btn");
+    if (rmBtn) rmBtn.hidden = !(idx === DAY_META.length-1 && DAY_META.length > 1 && stopsForDay(idx).length === 0);
     var stops = stopsForDay(idx);
     var dayTotal = stops.reduce(function(a,s){ return a + (s.expense?Number(s.expense):0); }, 0);
     document.getElementById("day-total").textContent = dayTotal>0 ? ("當日花費 ฿"+fmtTHB(dayTotal)) : "";
@@ -1900,6 +2838,12 @@
       });
     }
   }
+  (function wireDayControls(){
+    var e1 = document.getElementById("day-label-edit");
+    if (e1) e1.addEventListener("click", editDayLabel);
+    var e2 = document.getElementById("remove-day-btn");
+    if (e2) e2.addEventListener("click", removeLastDay);
+  })();
   var jumpTodayBtn = document.getElementById("jump-today");
   if (jumpTodayBtn){
     jumpTodayBtn.addEventListener("click", function(){
@@ -1908,7 +2852,7 @@
   }
   function deleteItinItem(id){
     if (db){
-      db.collection("itinerary").doc(id).delete().catch(function(){});
+      col("itinerary").doc(id).delete().catch(function(){});
     } else {
       state.itinerary = state.itinerary.filter(function(s){ return s.id!==id; });
       saveLocal();
@@ -1922,23 +2866,13 @@
     var id = "custom-" + Date.now() + "-" + Math.floor(Math.random()*1000);
     var doc = Object.assign({id:id, day:day, order:maxOrder+1, expense:null, photoUrl:null, visited:false}, data);
     if (db){
-      db.collection("itinerary").doc(id).set(withoutId(doc)).catch(function(){
+      col("itinerary").doc(id).set(withoutId(doc)).catch(function(){
         state.itinerary.push(doc); renderDay(currentDay);
       });
     } else {
       state.itinerary.push(doc); saveLocal();
     }
     renderDay(day);
-  }
-  var itinDaySelect = document.getElementById("fi-day");
-  if (itinDaySelect){
-    DAY_META.forEach(function(d, i){
-      var opt = document.createElement("option");
-      opt.value = i;
-      opt.textContent = "DAY " + (i+1) + "・" + d.date;
-      itinDaySelect.appendChild(opt);
-    });
-    itinDaySelect.value = currentDay;
   }
   var fiSubmit = document.getElementById("fi-submit");
   if (fiSubmit){
@@ -1972,7 +2906,7 @@
     var next = !item.visited;
     item.visited = next;
     if (db){
-      db.collection("itinerary").doc(id).update({visited: next}).catch(function(){});
+      col("itinerary").doc(id).update({visited: next}).catch(function(){});
     } else {
       saveLocal();
     }
@@ -1984,7 +2918,7 @@
     if (!item) return;
     Object.assign(item, patch);
     if (db){
-      db.collection("itinerary").doc(id).update(patch).catch(function(){});
+      col("itinerary").doc(id).update(patch).catch(function(){});
     } else {
       saveLocal();
     }
@@ -2051,22 +2985,27 @@
       }
     });
     if (db){
-      writes.forEach(function(id){ db.collection("itinerary").doc(id).update({order: state.itinerary.find(function(s){return s.id===id;}).order}).catch(function(){}); });
+      writes.forEach(function(id){ col("itinerary").doc(id).update({order: state.itinerary.find(function(s){return s.id===id;}).order}).catch(function(){}); });
     } else {
       saveLocal();
     }
   }
 
   /* ---------- photo upload (shared by itinerary + shopping), via Cloudinary unsigned upload ---------- */
+  function photoKindInfo(kind){
+    if (kind==="itinerary") return {collection:"itinerary", list:state.itinerary, rerender:function(){ renderDay(currentDay); }};
+    if (kind==="map") return {collection:"maps", list:state.maps, rerender:function(){ renderMaps(); }};
+    return {collection:"shopping", list:state.shopping, rerender:function(){ renderShopping(); }};
+  }
   function handlePhotoBlob(kind, id, blob){
     if (!blob) return;
     if (!cloudinaryReady()){
       alert("還沒設定 Cloudinary，暫時無法上傳照片。請先在程式碼開頭填入 CLOUDINARY_CLOUD_NAME 和 CLOUDINARY_UPLOAD_PRESET。");
       return;
     }
-    var collection = kind==="itinerary" ? "itinerary" : "shopping";
-    var col = kind==="itinerary" ? state.itinerary : state.shopping;
-    var item = col.find(function(x){ return x.id===id; });
+    var info = photoKindInfo(kind);
+    var collection = info.collection;
+    var item = info.list.find(function(x){ return x.id===id; });
     var fd = new FormData();
     fd.append("file", blob);
     fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
@@ -2076,15 +3015,15 @@
         if (!res.secure_url) throw new Error((res.error && res.error.message) || "upload failed");
         if (item) item.photoUrl = res.secure_url;
         if (db){
-          db.collection(collection).doc(id).update({photoUrl: res.secure_url}).catch(function(){});
+          col(collection).doc(id).update({photoUrl: res.secure_url}).catch(function(){});
         } else {
           saveLocal();
         }
-        if (kind==="itinerary") renderDay(currentDay); else renderShopping();
+        info.rerender();
       })
       .catch(function(err){
         alert("照片上傳失敗，請稍後再試。" + (err && err.message ? ("（"+err.message+"）") : ""));
-        if (kind==="itinerary") renderDay(currentDay); else renderShopping();
+        info.rerender();
       });
   }
   function uploadPhoto(kind, id){
@@ -2114,67 +3053,96 @@
     handlePhotoBlob(zone.dataset.kind, zone.dataset.id, blob);
   });
   function removePhoto(kind, id){
-    var col = kind==="itinerary" ? state.itinerary : state.shopping;
-    var item = col.find(function(x){ return x.id===id; });
+    var info = photoKindInfo(kind);
+    var item = info.list.find(function(x){ return x.id===id; });
     if (item) item.photoUrl = null;
-    var collection = kind==="itinerary" ? "itinerary" : "shopping";
+    var collection = info.collection;
     if (db){
-      db.collection(collection).doc(id).update({photoUrl: null}).catch(function(){});
+      col(collection).doc(id).update({photoUrl: null}).catch(function(){});
     } else {
       saveLocal();
     }
-    if (kind==="itinerary") renderDay(currentDay); else renderShopping();
+    info.rerender();
   }
 
   /* ---------- shopping render ---------- */
-  var OWNER_NAME = {timmy:"火鍋", asan:"阿殤", qian:"阿千"};
-  var SHOP_OWNERS = ["timmy","asan","qian"];
+  var OWNER_NAME = {timmy:"火鍋", asan:"阿殤", qian:"阿千", gift:"伴手禮"};
+  var OWNER_ICON = {gift:"🎁 "};
+  var SHOP_OWNERS = ["timmy","asan","qian","gift"];
+  function shopOrder(a, b){
+    return (a.order==null?99999:a.order) - (b.order==null?99999:b.order);
+  }
+  function shopItemHtml(it){
+    if (it.id === editingShopId){
+      return '<div class="shop-item" data-id="'+it.id+'">'
+        + '<div class="shop-item-row" style="width:100%">' + shopEditFormHtml(it) + '</div>'
+      + '</div>';
+    }
+    var overBudgetItem = (it.budget!==null && it.budget!==undefined && it.spent!==null && it.spent!==undefined && Number(it.spent)>Number(it.budget));
+    var isGift = it.owner === "gift";
+    var chips = "";
+    if (isGift){
+      var cs = [];
+      if (it.store) cs.push('<span class="chip-mini">'+escapeHtml(it.store)+'</span>');
+      if (it.price) cs.push('<span class="chip-mini money">'+escapeHtml(it.price)+'</span>');
+      if (it.place) cs.push('<span class="chip-mini place">'+escapeHtml(it.place)+'</span>');
+      if (cs.length) chips = '<div class="shop-chips">'+cs.join("")+'</div>';
+    }
+    var thumb = it.photoUrl
+      ? '<div class="shop-thumb-wrap"><div class="shop-thumb"><img src="'+escapeHtml(it.photoUrl)+'" alt="" loading="lazy"></div><button class="photo-remove" data-kind="shopping" data-id="'+it.id+'" aria-label="移除照片">×</button></div>'
+      : '';
+    return '<div class="shop-item'+(it.bought?' bought':'')+'" data-id="'+it.id+'">'
+      +'<div class="shop-item-row">'
+      +'<div class="check-box shop-check">'+CHECK_SVG+'</div>'
+      + thumb
+      +'<div class="shop-body">'
+        +'<div class="shop-name-row"><span class="shop-name">'+escapeHtml(it.name)+'</span>'+catTag(it.category)+(overBudgetItem?'<span class="cat-tag" style="background:var(--coral-wash);color:var(--coral)">超支 ฿'+fmtTHB(Number(it.spent)-Number(it.budget))+'</span>':'')+'</div>'
+        +chips
+        +(it.note?'<div class="shop-note">'+escapeHtml(it.note)+'</div>':'')
+        +((!isGift && it.store)?'<div class="shop-store">'+escapeHtml(it.store)+'</div>':'')
+        +(it.allocation?'<div class="shop-alloc"><span>分配給</span>'+escapeHtml(it.allocation)+'</div>':'')
+        + (isGift ? '<details class="shop-money"><summary>預算・花費'+(it.spent!=null?'（฿'+fmtTHB(Number(it.spent))+'）':'')+'</summary>' : '')
+        +'<div class="shop-extra-row">'
+          +'<label class="mini-field"><span>預算（THB）</span><input type="number" inputmode="decimal" min="0" step="1" class="budget-input" data-id="'+it.id+'" placeholder="不限" value="'+(it.budget!==null&&it.budget!==undefined?it.budget:'')+'"></label>'
+          +'<label class="mini-field"><span>實際花費（THB）</span><input type="number" inputmode="decimal" min="0" step="1" class="spent-input" data-id="'+it.id+'" placeholder="0" value="'+(it.spent!==null&&it.spent!==undefined?it.spent:'')+'" style="'+(overBudgetItem?'color:var(--coral);':'')+'"></label>'
+          + (isGift ? '' : photoControlsHtml("shopping", it.id, it.photoUrl))
+        +'</div>'
+        + (isGift ? '</details>' + (it.photoUrl ? '' : '<div class="shop-extra-row">'+photoControlsHtml("shopping", it.id, it.photoUrl)+'</div>') : '')
+      +'</div>'
+      +'<button class="shop-edit" aria-label="編輯" data-id="'+it.id+'">✎</button>'
+      +'<button class="shop-del" aria-label="刪除" data-del="'+it.id+'">×</button>'
+      +'</div>'
+    +'</div>';
+  }
   function renderShopping(){
     var wrap = document.getElementById("shop-groups");
     wrap.innerHTML = "";
     var owners = ownerFilter==="all" ? SHOP_OWNERS : [ownerFilter];
+    var anyShown = false;
     owners.forEach(function(ow){
       var items = state.shopping.filter(function(s){
         return s.owner===ow && (catFilter==="all" || s.category===catFilter);
-      });
+      }).sort(shopOrder);
+      if (ownerFilter==="all" && !items.length && ow!=="timmy") return;
+      anyShown = true;
       var group = document.createElement("div");
       group.className = "shop-owner-group";
-      var headHtml = '<div class="shop-owner-head"><span class="name">'+OWNER_NAME[ow]+'</span><span class="count">'+items.length+' 項</span></div>';
+      var boughtNote = (ow==="gift" && items.length) ? '・已買 '+items.filter(function(i){ return i.bought; }).length+'/'+items.length : '';
+      var headHtml = '<div class="shop-owner-head"><span class="name">'+(OWNER_ICON[ow]||"")+OWNER_NAME[ow]+'</span><span class="count">'+items.length+' 項'+boughtNote+'</span></div>';
       var bodyHtml;
       if (items.length===0){
-        bodyHtml = '<div class="card empty-note">'+(ow!=="timmy" ? OWNER_NAME[ow]+"還沒加入清單，用上方表單新增第一項吧～" : "這個分類目前沒有項目。")+'</div>';
+        var msg = ow==="timmy" ? "這個分類目前沒有項目。"
+          : ow==="gift" ? "伴手禮清單還是空的，用上方表單新增吧～"
+          : OWNER_NAME[ow]+"還沒加入清單，用上方表單新增第一項吧～";
+        bodyHtml = '<div class="card empty-note">'+msg+'</div>';
       } else {
-        bodyHtml = '<div class="shop-item-list">' + items.map(function(it){
-          if (it.id === editingShopId){
-            return '<div class="shop-item" data-id="'+it.id+'">'
-              + photoBlockHtml("shopping", it.id, it.photoUrl)
-              + '<div class="shop-item-row" style="width:100%">' + shopEditFormHtml(it) + '</div>'
-            + '</div>';
-          }
-          var overBudgetItem = (it.budget!==null && it.budget!==undefined && it.spent!==null && it.spent!==undefined && Number(it.spent)>Number(it.budget));
-          return '<div class="shop-item'+(it.bought?' bought':'')+'" data-id="'+it.id+'">'
-            + photoBlockHtml("shopping", it.id, it.photoUrl)
-            +'<div class="shop-item-row">'
-            +'<div class="check-box shop-check">'+CHECK_SVG+'</div>'
-            +'<div class="shop-body">'
-              +'<div class="shop-name-row"><span class="shop-name">'+escapeHtml(it.name)+'</span>'+catTag(it.category)+(overBudgetItem?'<span class="cat-tag" style="background:var(--coral-wash);color:var(--coral)">超支 ฿'+fmtTHB(Number(it.spent)-Number(it.budget))+'</span>':'')+'</div>'
-              +(it.note?'<div class="shop-note">'+escapeHtml(it.note)+'</div>':'')
-              +(it.store?'<div class="shop-store">'+escapeHtml(it.store)+'</div>':'')
-              +'<div class="shop-extra-row">'
-                +'<label class="mini-field"><span>預算（THB）</span><input type="number" inputmode="decimal" min="0" step="1" class="budget-input" data-id="'+it.id+'" placeholder="不限" value="'+(it.budget!==null&&it.budget!==undefined?it.budget:'')+'"></label>'
-                +'<label class="mini-field"><span>實際花費（THB）</span><input type="number" inputmode="decimal" min="0" step="1" class="spent-input" data-id="'+it.id+'" placeholder="0" value="'+(it.spent!==null&&it.spent!==undefined?it.spent:'')+'" style="'+(overBudgetItem?'color:var(--coral);':'')+'"></label>'
-                + photoControlsHtml("shopping", it.id, it.photoUrl)
-              +'</div>'
-            +'</div>'
-            +'<button class="shop-edit" aria-label="編輯" data-id="'+it.id+'">✎</button>'
-            +'<button class="shop-del" aria-label="刪除" data-del="'+it.id+'">×</button>'
-            +'</div>'
-          +'</div>';
-        }).join("") + '</div>';
+        bodyHtml = '<div class="shop-item-list">' + items.map(shopItemHtml).join("") + '</div>';
       }
       group.innerHTML = headHtml + bodyHtml;
       wrap.appendChild(group);
     });
+    if (!anyShown) wrap.innerHTML = '<div class="card empty-note">沒有符合的項目。</div>';
+    updateGiftButton();
     wrap.querySelectorAll(".shop-check").forEach(function(box){
       box.addEventListener("click", function(){
         var id = box.closest(".shop-item").dataset.id;
@@ -2242,6 +3210,9 @@
           name: name,
           note: form.querySelector(".se-note").value.trim(),
           store: form.querySelector(".se-store").value.trim(),
+          allocation: form.querySelector(".se-alloc").value.trim(),
+          price: form.querySelector(".se-price").value.trim(),
+          place: form.querySelector(".se-place").value.trim(),
           budget: seBudgetVal==="" ? null : Number(seBudgetVal)
         };
         editingShopId = null;
@@ -2273,6 +3244,11 @@
         + '<div class="field"><label>備註</label><input class="se-note" type="text" value="'+escapeHtml(it.note||"")+'" maxlength="80"></div>'
         + '<div class="field"><label>店家／數量</label><input class="se-store" type="text" value="'+escapeHtml(it.store||"")+'" maxlength="40"></div>'
       + '</div>'
+      + '<div class="field"><label>分配給（選填）</label><input class="se-alloc" type="text" value="'+escapeHtml(it.allocation||"")+'" maxlength="120"></div>'
+      + '<div class="field-row">'
+        + '<div class="field"><label>價格（文字，選填）</label><input class="se-price" type="text" value="'+escapeHtml(it.price||"")+'" maxlength="20" placeholder="NT$396"></div>'
+        + '<div class="field"><label>採買處（選填）</label><input class="se-place" type="text" value="'+escapeHtml(it.place||"")+'" maxlength="30"></div>'
+      + '</div>'
       + '<div class="field"><label>預算（THB，選填）</label><input class="se-budget" type="number" inputmode="decimal" min="0" step="1" placeholder="不限" value="'+(it.budget!==null&&it.budget!==undefined?it.budget:'')+'"></div>'
       + '<div class="edit-form-btns"><button type="button" class="btn primary se-save" data-id="'+it.id+'">儲存</button><button type="button" class="btn ghost se-cancel">取消</button></div>'
       + '</div>';
@@ -2282,7 +3258,7 @@
     if (!it) return;
     var next = !it.bought;
     if (db){
-      db.collection("shopping").doc(id).update({bought: next}).catch(function(){});
+      col("shopping").doc(id).update({bought: next}).catch(function(){});
     } else {
       it.bought = next; saveLocal(); renderShopping();
     }
@@ -2292,7 +3268,7 @@
     if (!it) return;
     Object.assign(it, patch);
     if (db){
-      db.collection("shopping").doc(id).update(patch).catch(function(){});
+      col("shopping").doc(id).update(patch).catch(function(){});
     } else {
       saveLocal();
     }
@@ -2300,7 +3276,7 @@
   }
   function deleteShopItem(id){
     if (db){
-      db.collection("shopping").doc(id).delete().catch(function(){});
+      col("shopping").doc(id).delete().catch(function(){});
     } else {
       state.shopping = state.shopping.filter(function(s){ return s.id!==id; });
       saveLocal(); renderShopping();
@@ -2310,7 +3286,7 @@
     var id = "ship-" + Date.now() + "-" + Math.floor(Math.random()*1000);
     var doc = Object.assign({id:id, bought:false, spent:null, photoUrl:null}, data);
     if (db){
-      db.collection("shopping").doc(id).set(withoutId(doc)).catch(function(){
+      col("shopping").doc(id).set(withoutId(doc)).catch(function(){
         state.shopping.push(doc); renderShopping();
       });
     } else {
@@ -2352,14 +3328,203 @@
       name: name,
       note: document.getElementById("f-note").value.trim(),
       store: document.getElementById("f-store").value.trim(),
+      allocation: document.getElementById("f-alloc").value.trim(),
       budget: budgetVal==="" ? null : Number(budgetVal)
     });
     document.getElementById("f-name").value = "";
     document.getElementById("f-note").value = "";
     document.getElementById("f-store").value = "";
+    document.getElementById("f-alloc").value = "";
     document.getElementById("f-budget").value = "";
     setOwnerFilter(ownerVal);
   });
+
+  /* ---------- 分裝清單 (gift distribution) ---------- */
+  function giftRows(){
+    var byId = {};
+    state.shopping.forEach(function(i){ byId[i.id] = i; });
+    return state.gifts.filter(function(g){ return byId[g.itemId]; })
+      .sort(function(a,b){ return (a.order||0)-(b.order||0); })
+      .map(function(g){ return {g:g, item:byId[g.itemId]}; });
+  }
+  function updateGiftButton(){
+    var el = document.getElementById("gift-open-count");
+    if (!el) return;
+    var rows = giftRows();
+    var done = rows.filter(function(r){ return r.g.packed; }).length;
+    el.textContent = rows.length ? ("・已分裝 "+done+"/"+rows.length) : "";
+  }
+  function giftSheetHtml(){
+    var rows = giftRows();
+    var done = rows.filter(function(r){ return r.g.packed; }).length;
+    var units = [], unitMap = {};
+    rows.forEach(function(r){
+      var u = r.g.unit || "其他";
+      if (!unitMap[u]){ unitMap[u] = {name:u, persons:[], pmap:{}}; units.push(unitMap[u]); }
+      var un = unitMap[u];
+      var pn = r.g.person || "—";
+      if (!un.pmap[pn]){ un.pmap[pn] = {name:pn, rows:[]}; un.persons.push(un.pmap[pn]); }
+      un.pmap[pn].rows.push(r);
+    });
+    var giftItems = state.shopping.filter(function(i){ return i.owner==="gift"; }).sort(shopOrder);
+    var itemOpts = giftItems.map(function(i){ return '<option value="'+i.id+'">'+escapeHtml(i.name)+'</option>'; }).join("");
+    var unitOpts = units.map(function(u){ return '<option value="'+escapeHtml(u.name)+'">'; }).join("");
+    var personNames = {};
+    units.forEach(function(u){ u.persons.forEach(function(p){ personNames[p.name] = true; }); });
+    var personOpts = Object.keys(personNames).map(function(n){ return '<option value="'+escapeHtml(n)+'">'; }).join("");
+
+    var html = '<p class="gift-progress">已分裝 '+done+'/'+rows.length+' 項　<span class="gift-progress-bar"><span style="width:'+(rows.length?done/rows.length*100:0)+'%"></span></span></p>';
+    html += '<details class="gift-add"><summary>＋ 新增分配</summary><div class="gift-add-body">'
+      + '<div class="field-row"><div class="field"><label>單位／群組</label><input id="ga-unit" list="ga-unit-list" placeholder="例如：09 其他親友" maxlength="30"><datalist id="ga-unit-list">'+unitOpts+'</datalist></div>'
+      + '<div class="field"><label>送給誰</label><input id="ga-person" list="ga-person-list" placeholder="例如：阿千" maxlength="20"><datalist id="ga-person-list">'+personOpts+'</datalist></div></div>'
+      + '<div class="field-row"><div class="field"><label>品項</label><select id="ga-item">'+(itemOpts||'<option value="">（還沒有伴手禮品項）</option>')+'</select></div>'
+      + '<div class="field"><label>數量</label><input id="ga-qty" placeholder="例如：1包" maxlength="30"></div></div>'
+      + '<button type="button" class="btn primary block" id="ga-submit">加入</button></div></details>';
+    if (!rows.length){
+      html += '<div class="card empty-note">還沒有分裝內容。用上方「新增分配」把伴手禮分給每個人。</div>';
+    }
+    units.forEach(function(u){
+      var uTotal = 0, uDone = 0;
+      u.persons.forEach(function(p){ p.rows.forEach(function(r){ uTotal++; if (r.g.packed) uDone++; }); });
+      html += '<div class="unit"><div class="unithead"><h4>'+escapeHtml(u.name)+'</h4><span class="unitcount">'+uDone+'/'+uTotal+' 項</span></div>';
+      u.persons.forEach(function(p){
+        var pDone = p.rows.filter(function(r){ return r.g.packed; }).length;
+        html += '<div class="person'+(pDone===p.rows.length?' complete':'')+'"><div class="personhead"><strong>'+escapeHtml(p.name)+'</strong><span class="pill">'+pDone+'/'+p.rows.length+' 項</span></div>';
+        p.rows.forEach(function(r){
+          var g = r.g, it = r.item;
+          html += '<div class="gift-row'+(g.packed?' done':'')+'">'
+            + '<button type="button" class="pack-check gift-check'+(g.packed?' checked':'')+'" data-gid="'+g.id+'" aria-pressed="'+(g.packed?'true':'false')+'" aria-label="標記已分裝">'+CHECK_SVG+'</button>'
+            + (it.photoUrl ? '<span class="gift-thumb"><img src="'+escapeHtml(it.photoUrl)+'" alt="" loading="lazy"></span>' : '')
+            + '<div class="gift-info"><div class="gift-name">'+escapeHtml(it.name)+(it.bought?' <span class="gift-bought">已買</span>':'')+'</div>'
+            + (g.qty ? '<div class="gift-qty">'+escapeHtml(g.qty)+'</div>' : '')
+            + '</div>'
+            + '<button type="button" class="gift-del" data-gid="'+g.id+'" aria-label="移除這筆分配">×</button>'
+            + '</div>';
+        });
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    return html;
+  }
+  function bindGiftSheet(box){
+    box.querySelectorAll(".gift-check").forEach(function(b){
+      b.addEventListener("click", function(){ toggleGift(b.dataset.gid); });
+    });
+    box.querySelectorAll(".gift-del").forEach(function(b){
+      b.addEventListener("click", function(){ deleteGift(b.dataset.gid); });
+    });
+    var sub = box.querySelector("#ga-submit");
+    if (sub) sub.addEventListener("click", function(){
+      var itemId = box.querySelector("#ga-item").value;
+      var person = box.querySelector("#ga-person").value.trim();
+      if (!itemId || !person){ box.querySelector("#ga-person").focus(); return; }
+      addGift({unit: box.querySelector("#ga-unit").value.trim() || "其他", person: person, itemId: itemId, qty: box.querySelector("#ga-qty").value.trim()});
+    });
+  }
+  function openGiftSheet(){
+    openSheet("📦 分裝清單", giftSheetHtml, {tag:"gifts", wide:true, onMount:bindGiftSheet});
+  }
+  function toggleGift(id){
+    var g = state.gifts.find(function(x){ return x.id===id; });
+    if (!g) return;
+    var next = !g.packed;
+    if (db){
+      col("gifts").doc(id).update({packed: next}).catch(function(){});
+    } else {
+      g.packed = next; saveLocal(); updateGiftButton(); refreshSheet("gifts");
+    }
+  }
+  function deleteGift(id){
+    if (db){
+      col("gifts").doc(id).delete().catch(function(){});
+    } else {
+      state.gifts = state.gifts.filter(function(x){ return x.id!==id; });
+      saveLocal(); updateGiftButton(); refreshSheet("gifts");
+    }
+  }
+  function addGift(data){
+    var id = "g-" + Date.now() + "-" + Math.floor(Math.random()*1000);
+    var maxOrder = state.gifts.reduce(function(m, g){ return Math.max(m, g.order||0); }, 0);
+    var doc = Object.assign({id:id, packed:false, order:maxOrder+1}, data);
+    if (db){
+      col("gifts").doc(id).set(withoutId(doc)).catch(function(){});
+    } else {
+      state.gifts.push(doc); saveLocal(); updateGiftButton(); refreshSheet("gifts");
+    }
+  }
+  (function wireGiftBtn(){
+    var b = document.getElementById("gift-open-btn");
+    if (b) b.addEventListener("click", openGiftSheet);
+  })();
+
+  /* ---------- 捷運圖 (shared maps) ---------- */
+  function renderMaps(){
+    var wrap = document.getElementById("map-list");
+    if (!wrap) return;
+    var maps = state.maps.slice().sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
+    if (!maps.length){
+      wrap.innerHTML = '<div class="card empty-note">還沒有地圖。<br><button type="button" class="btn primary" id="map-first" style="margin-top:10px">＋ 建立「捷運圖」</button></div>';
+      var first = document.getElementById("map-first");
+      if (first) first.addEventListener("click", function(){ addMapItem("BTS／MRT 捷運圖"); });
+      return;
+    }
+    wrap.innerHTML = maps.map(function(m){
+      return '<div class="card map-card" data-id="'+m.id+'">'
+        + '<div class="map-card-head"><input class="map-title" data-id="'+m.id+'" value="'+escapeHtml(m.title||"")+'" maxlength="40" aria-label="地圖名稱"><button type="button" class="map-del" data-id="'+m.id+'" aria-label="刪除這張地圖">×</button></div>'
+        + (m.photoUrl
+            ? '<div class="map-img-wrap"><img src="'+escapeHtml(m.photoUrl)+'" alt="'+escapeHtml(m.title||"地圖")+'"><button class="photo-remove" data-kind="map" data-id="'+m.id+'" aria-label="移除圖片">×</button></div><div class="map-tip">點圖片放大，放大後可以拖曳或雙指縮放。</div>'
+            : photoControlsHtml("map", m.id, null))
+        + '</div>';
+    }).join("");
+    wrap.querySelectorAll(".photo-upload-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){ uploadPhoto(btn.dataset.kind, btn.dataset.id); });
+    });
+    wrap.querySelectorAll(".photo-remove").forEach(function(btn){
+      btn.addEventListener("click", function(e){ e.stopPropagation(); removePhoto(btn.dataset.kind, btn.dataset.id); });
+    });
+    wrap.querySelectorAll(".map-title").forEach(function(inp){
+      inp.addEventListener("change", function(){ updateMapItem(inp.dataset.id, {title: inp.value.trim()}); });
+    });
+    wrap.querySelectorAll(".map-del").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (confirm("刪除這張地圖？")) deleteMapItem(btn.dataset.id);
+      });
+    });
+  }
+  function addMapItem(title){
+    var id = "map-" + Date.now() + "-" + Math.floor(Math.random()*1000);
+    var doc = {id:id, title:title || "地圖", photoUrl:null, ts:Date.now()};
+    if (db){
+      col("maps").doc(id).set(withoutId(doc)).catch(function(){});
+    } else {
+      state.maps.push(doc); saveLocal(); renderMaps();
+    }
+  }
+  function updateMapItem(id, patch){
+    var m = state.maps.find(function(x){ return x.id===id; });
+    if (m) Object.assign(m, patch);
+    if (db){ col("maps").doc(id).update(patch).catch(function(){}); } else { saveLocal(); }
+  }
+  function deleteMapItem(id){
+    if (db){
+      col("maps").doc(id).delete().catch(function(){});
+    } else {
+      state.maps = state.maps.filter(function(x){ return x.id!==id; });
+      saveLocal(); renderMaps();
+    }
+  }
+  (function wireMapForm(){
+    var b = document.getElementById("mp-submit");
+    if (!b) return;
+    b.addEventListener("click", function(){
+      var inp = document.getElementById("mp-title");
+      var t = inp.value.trim();
+      if (!t){ inp.focus(); return; }
+      addMapItem(t);
+      inp.value = "";
+    });
+  })();
 
   /* ---------- split bill ---------- */
   function fmtSplitAmt(n){
@@ -2428,7 +3593,7 @@
     var id = "split-" + Date.now() + "-" + Math.floor(Math.random()*1000);
     var doc = Object.assign({id:id, ts: Date.now()}, data);
     if (db){
-      db.collection("splits").doc(id).set(withoutId(doc)).catch(function(){
+      col("splits").doc(id).set(withoutId(doc)).catch(function(){
         state.splits.unshift(doc); renderSplit();
       });
     } else {
@@ -2437,7 +3602,7 @@
   }
   function deleteSplitItem(id){
     if (db){
-      db.collection("splits").doc(id).delete().catch(function(){});
+      col("splits").doc(id).delete().catch(function(){});
     } else {
       state.splits = state.splits.filter(function(s){ return s.id!==id; });
       saveLocal();
@@ -2478,7 +3643,7 @@
     var out = [];
     groups.forEach(function(g){
       g.items.forEach(function(it){
-        out.push({id: it.id, name: it.name, note: it.note || "", checkedTimmy: !!it.checkedTimmy, checkedAsan: !!it.checkedAsan, cat: g.cat});
+        out.push({id: it.id, name: it.name, note: it.note || "", status: it.status || "", checkedTimmy: !!it.checkedTimmy, checkedAsan: !!it.checkedAsan, cat: g.cat});
       });
     });
     return out;
@@ -2487,83 +3652,150 @@
     if (!db || !docs.length) return;
     var batch = db.batch();
     docs.forEach(function(d){
-      batch.set(db.collection(name).doc(d.id), withoutId(d));
+      batch.set(col(name).doc(d.id), withoutId(d));
     });
     batch.commit().catch(function(){});
   }
 
-  function subscribeCollections(){
+  function maybeImportSouvenirs(){
+    if (!db || !isLegacyActive() || !flagsLoaded || souvenirImporting) return;
+    if (state.flags && state.flags.souvenirImported) return;
+    souvenirImporting = true;
+    var b = db.batch();
+    SV_ITEMS.forEach(function(it){ b.set(col("shopping").doc(it.id), withoutId(it)); });
+    SV_GIFTS.forEach(function(g){ b.set(col("gifts").doc(g.id), withoutId(g)); });
+    b.set(col("meta").doc("flags"), {souvenirImported:true, souvenirImportedAt:Date.now()}, {merge:true});
+    b.commit().catch(function(){ souvenirImporting = false; });
+  }
+
+  function subscribeShared(){
+    // 捷運圖：每趟旅程共用
+    unsubReg.push(db.collection("maps").onSnapshot(function(snap){
+      state.maps = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      renderMaps();
+    }, function(){}));
+  }
+
+  function subscribeTripCollections(){
     var syncNote = document.getElementById("sync-note");
     if (syncNote) syncNote.textContent = "清單即時同步中，大家都看得到彼此新增的項目。";
+    var legacy = isLegacyActive();
 
-    unsub.push(db.collection("shopping").onSnapshot(function(snap){
-      if (snap.empty){ seedCollection("shopping", DEFAULT_SHOPPING); return; }
-      state.shopping = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    unsub.push(col("shopping").onSnapshot(function(snap){
+      if (snap.empty){
+        if (legacy){ seedCollection("shopping", DEFAULT_SHOPPING); return; }
+        state.shopping = [];
+      } else {
+        state.shopping = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      }
       renderShopping();
       renderBudget();
+      refreshSheet("gifts");
     }, function(){}));
 
-    unsub.push(db.collection("prep").onSnapshot(function(snap){
-      if (snap.empty){ seedCollection("prep", DEFAULT_PREP); return; }
-      state.prep = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    unsub.push(col("gifts").onSnapshot(function(snap){
+      state.gifts = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      updateGiftButton();
+      refreshSheet("gifts");
+    }, function(){}));
+
+    unsub.push(col("prep").onSnapshot(function(snap){
+      if (snap.empty){
+        if (legacy){ seedCollection("prep", DEFAULT_PREP); return; }
+        state.prep = [];
+      } else {
+        state.prep = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      }
       renderPrep();
     }, function(){}));
 
-    unsub.push(db.collection("packing").onSnapshot(function(snap){
-      if (snap.empty){ seedCollection("packing", flattenPacking(state.packing)); return; }
+    unsub.push(col("packing").onSnapshot(function(snap){
+      if (snap.empty){
+        if (legacy){ seedCollection("packing", flattenPacking(state.packing)); return; }
+        state.packing = [];
+        renderPacking();
+        return;
+      }
       var byCat = {};
+      var order = [];
       snap.docs.forEach(function(d){
         var data = Object.assign({id:d.id}, d.data());
         var catName = data.cat || "其他";
-        if (!byCat[catName]) byCat[catName] = [];
+        if (!byCat[catName]){ byCat[catName] = []; order.push(catName); }
         byCat[catName].push(data);
       });
-      var groups = Object.keys(byCat).map(function(k){ return {cat:k, items:byCat[k]}; });
-      if (groups.length) state.packing = groups;
+      var defaultOrder = DEFAULT_PACKING.map(function(g){ return g.cat; });
+      order.sort(function(a,b){
+        var ia = defaultOrder.indexOf(a), ib = defaultOrder.indexOf(b);
+        return (ia<0?99:ia) - (ib<0?99:ib);
+      });
+      state.packing = order.map(function(k){ return {cat:k, items:byCat[k]}; });
       renderPacking();
     }, function(){}));
 
-    unsub.push(db.collection("itinerary").onSnapshot(function(snap){
-      if (snap.empty){ seedCollection("itinerary", state.itinerary); return; }
-      state.itinerary = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    unsub.push(col("itinerary").onSnapshot(function(snap){
+      if (snap.empty){
+        if (legacy){ seedCollection("itinerary", state.itinerary); return; }
+        state.itinerary = [];
+      } else {
+        state.itinerary = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      }
       renderDay(currentDay);
       renderBudget();
     }, function(){}));
 
-    unsub.push(db.collection("meta").onSnapshot(function(snap){
+    unsub.push(col("meta").onSnapshot(function(snap){
       var doc = snap.docs.find(function(d){ return d.id==="budget"; });
       budgetLimit = (doc && doc.data().limit!=null) ? doc.data().limit : null;
+      var fl = snap.docs.find(function(d){ return d.id==="flags"; });
+      state.flags = fl ? fl.data() : {};
+      var pn = snap.docs.find(function(d){ return d.id==="packnote"; });
+      state.packNote = (pn && pn.data().text) || "";
+      renderPackNote();
+      flagsLoaded = true;
       renderBudget();
+      maybeImportSouvenirs();
     }, function(){}));
 
-    unsub.push(db.collection("splits").onSnapshot(function(snap){
+    unsub.push(col("splits").onSnapshot(function(snap){
       state.splits = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
         .sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
       renderSplit();
     }, function(){}));
   }
 
+  function ensureStateShape(){
+    ["gifts","maps"].forEach(function(k){ if (!Array.isArray(state[k])) state[k] = []; });
+    if (!state.flags) state.flags = {};
+  }
+
   function init(){
     syncOwnerFilterUI();
-    renderBudget(); renderPrep(); renderShopping(); renderPacking(); renderDay(currentDay); renderSplit();
     var syncNote = document.getElementById("sync-note");
+    var startTrip = legacyTripObj();
+    applyTrip(startTrip, {fresh:true});
+    function localMode(){
+      loadLocal();
+      ensureStateShape();
+      budgetLimit = getBudgetLimitLocal();
+      activeTripId = LEGACY_TRIP_ID;
+      renderAll();
+    }
     if (firebaseReady()){
       try{
         firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
-        subscribeCollections();
+        renderAll();
+        subscribeShared();
+        subscribeRegistry();
       }catch(e){
         db = null;
         if (syncNote) syncNote.textContent = "同步資料庫連線失敗，目前僅儲存在這個裝置裡。";
-        loadLocal();
-        budgetLimit = getBudgetLimitLocal();
-        renderPrep(); renderShopping(); renderPacking(); renderDay(currentDay); renderBudget(); renderSplit();
+        localMode();
       }
     } else {
       if (syncNote) syncNote.textContent = "尚未設定 Firebase，目前僅儲存在這個裝置的瀏覽器裡，換裝置或分享給朋友不會同步。";
-      loadLocal();
-      budgetLimit = getBudgetLimitLocal();
-      renderPrep(); renderShopping(); renderPacking(); renderDay(currentDay); renderBudget(); renderSplit();
+      localMode();
     }
     if (!cloudinaryReady()){
       console.warn("Cloudinary 尚未設定：照片上傳功能暫時停用。");
